@@ -3,6 +3,7 @@ import { usePathname } from "next/navigation";
 
 export default function LanguageSwitch({ language }) {
   const pathname = usePathname() || "/";
+  if (/^\/(register|admin)(?:\/|$)/.test(pathname)) return null;
   const target = language === "en" ? (pathname === "/" ? "/si" : "/si" + pathname)
     : (pathname.replace(/^\/si(?=\/|$)/, "") || "/");
   return (

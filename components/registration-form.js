@@ -1,0 +1,121 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { grades } from "../lib/content";
+import { whatsappNumber } from "../lib/registration";
+
+const steps = ["ශ්‍රේණිය", "විස්තර", "තහවුරු කිරීම"];
+const fields = [
+  ["studentName", "සිසුවාගේ සම්පූර්ණ නම", "text", 120, "උදා. කසුන් පෙරේරා"],
+  ["studentAddress", "නිවසේ ලිපිනය", "textarea", 240, ""],
+  ["studentCity", "පදිංචි ප්‍රදේශය", "text", 80, "උදා. මහනුවර"],
+  ["studentPhone", "WhatsApp / දුරකථන අංකය", "tel", 22, "07X XXX XXXX"],
+  ["parentPhone", "දෙමාපිය / භාරකරුගේ දුරකථන අංකය", "tel", 22, "07X XXX XXXX"],
+];
+
+export default function RegistrationForm({ initialGrade, source }) {
+  const [grade, setGrade] = useState(initialGrade);
+  const [step, setStep] = useState(1);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [receipt, setReceipt] = useState(null);
+  const requestId = useRef(null);
+  const heading = useRef(null);
+
+  function go(next) {
+    setError("");
+    setStep(next);
+    requestAnimationFrame(() => heading.current?.focus());
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy) return;
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    setError("");
+    setBusy(true);
+    requestId.current ??= crypto.randomUUID();
+
+    try {
+      const response = await fetch("/api/registrations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...values, id: requestId.current, grade, source }),
+      });
+      if (response.status === 400) {
+        setError("කරුණාකර ලිපිනය, අංක දෙක සහ එකඟතාව පරීක්ෂා කරන්න. 07X XXX XXXX හෝ +947X XXX XXXX යොදන්න.");
+        return;
+      }
+      if (!response.ok) throw new Error("Save unavailable");
+      const { reference } = await response.json();
+      setReceipt({ ...values, reference });
+      go(3);
+    } catch {
+      setError("දැනට තොරතුරු සුරැකිය නොහැක. නැවත උත්සාහ කරන්න හෝ 071 954 0250 අමතන්න.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="registration" lang="si">
+      <header className="registration-header">
+        <div><span>SCIENCE · 6–11</span><strong>වරුණ රත්නායක</strong></div>
+        <a href="tel:+94719540250">071 954 0250</a>
+      </header>
+      <div className="registration-main">
+        <h1 ref={heading} tabIndex={-1}>පන්ති ලියාපදිංචිය</h1>
+        <ol className="registration-steps">
+          {steps.map((title, index) => <li key={title} aria-current={step === index + 1 ? "step" : undefined}>
+            <span>{index + 1}</span>{title}
+          </li>)}
+        </ol>
+
+        {step === 1 && <>
+          <div className="registration-card">
+            <h2>ඔබේ ශ්‍රේණිය තෝරන්න</h2>
+            <div className="registration-grades">
+              {grades.map(number => <button type="button" key={number} aria-pressed={grade === String(number)} onClick={() => setGrade(String(number))}>{number} ශ්‍රේණිය</button>)}
+            </div>
+          </div>
+          {grade && <div className="registration-card registration-schedule">
+            <h2>{grade} ශ්‍රේණිය · පන්ති කාලසටහන</h2>
+            <p>පන්ති දිනය, වේලාව සහ ඔබට පහසු ස්ථානය පිළිබඳව අපි ඔබට දැනුම් දෙන්නෙමු.</p>
+            <button className="registration-cta" type="button" onClick={() => go(2)}>ලියාපදිංචි වන්න</button>
+          </div>}
+        </>}
+
+        <form className="registration-card registration-details" onSubmit={submit} hidden={step !== 2}>
+          <div className="registration-choice"><strong>{grade} ශ්‍රේණිය</strong><button type="button" onClick={() => go(1)} disabled={busy}>ශ්‍රේණිය වෙනස් කරන්න</button></div>
+          <h2>සිසුවාගේ විස්තර</h2>
+          {fields.map(([name, label, type, maxLength, placeholder]) => <label key={name}>{label}
+            {type === "textarea"
+              ? <textarea name={name} rows={2} required maxLength={maxLength} placeholder={placeholder} />
+              : <input name={name} type={type} required maxLength={maxLength} placeholder={placeholder} inputMode={type === "tel" ? "tel" : undefined} />}
+          </label>)}
+          <label hidden>Website<input name="website" tabIndex={-1} autoComplete="off" /></label>
+          <label className="registration-consent">
+            <input name="consent" type="checkbox" required />
+            <span>මම දෙමාපියෙකු හෝ භාරකරුවෙකු ලෙස, මෙම තොරතුරු පන්ති ලියාපදිංචිය හා සම්බන්ධ විමසීම් සඳහා භාවිත කිරීමට එකඟ වෙමි.</span>
+          </label>
+          {error && <p role="alert" className="error">{error}</p>}
+          <button className="registration-cta" disabled={busy}>{busy ? "සුරකිමින්…" : "ලියාපදිංචිය තහවුරු කරන්න"}</button>
+        </form>
+
+        {step === 3 && receipt && <div className="registration-card">
+          <h2>ලියාපදිංචි තොරතුරු සුරැකුණා</h2>
+          <p>පන්තිය පිළිබඳව අප සමඟ කතා කිරීමට පහත WhatsApp බොත්තම ඔබන්න.</p>
+          <dl className="registration-receipt">
+            <div><dt>ශ්‍රේණිය</dt><dd>{grade} ශ්‍රේණිය</dd></div>
+            {fields.map(([key, label]) => <div key={key}><dt>{label}</dt><dd>{receipt[key]}</dd></div>)}
+            <div><dt>ලියාපදිංචි අංකය</dt><dd>{receipt.reference}</dd></div>
+          </dl>
+          <a className="registration-cta whatsapp" target="_blank" rel="noopener noreferrer"
+            href={"https://wa.me/" + whatsappNumber + "?text=" + encodeURIComponent("Hello, I registered for Grade " + grade + " Science. Registration reference: " + receipt.reference)}>
+            WhatsApp විවෘත කරන්න
+          </a>
+        </div>}
+      </div>
+    </section>
+  );
+}

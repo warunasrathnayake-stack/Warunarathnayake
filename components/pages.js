@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import LeadForm from "./lead-form";
 import SubscribeForm from "./subscribe-form";
 import { email, facebook, grades, phone, venues } from "../lib/content";
 import { localPath, sectionKeys, words } from "../lib/locale";
@@ -22,8 +21,8 @@ export function Home({ language }) {
               <span>{t.eventVenue}</span>
             </div>
             <div className="actions">
-              <Link className="button" href={classes}>{t.explore} <span aria-hidden="true">→</span></Link>
-              <Link className="text-link" href={localPath(language, "about")}>{t.meet} <span aria-hidden="true">→</span></Link>
+              <Link className="button" href="/register">{language === "si" ? "ලියාපදිංචි වන්න" : "Register for classes"} <span aria-hidden="true">→</span></Link>
+              <Link className="text-link" href={classes}>{t.explore} <span aria-hidden="true">→</span></Link>
             </div>
           </div>
           <figure className="hero-photo">
@@ -74,7 +73,7 @@ function Classes({ t, language }) {
           <article key={grade} className="card">
             <h2>{language === "si" ? grade + " " + t.grade : t.grade + " " + grade}</h2>
             <p>{grade === 11 ? t.revision : t.science}</p>
-            <Link href={contact + "?grade=" + grade + "#enquiry"} className="text-link">{t.ask} →</Link>
+            <Link href={"/register?grade=" + grade} className="text-link">{t.ask} →</Link>
           </article>
         ))}
       </div>
@@ -111,7 +110,14 @@ function Contact({ t, language, query }) {
         </div>
         <SubscribeForm language={language} />
       </aside>
-      <LeadForm language={language} grade={query.grade} venue={query.venue} source={query.utm_source} />
+      <div className="card" id="enquiry">
+        <h2>{t.leadTitle}</h2>
+        <p>{t.science} · 6–11</p>
+        <Link className="button" href={"/register?" + new URLSearchParams({
+          ...(typeof query.grade === "string" ? { grade: query.grade } : {}),
+          ...(typeof query.utm_source === "string" ? { utm_source: query.utm_source } : {}),
+        })}>{language === "si" ? "ලියාපදිංචි වන්න" : "Open registration"} →</Link>
+      </div>
     </div>
   );
 }

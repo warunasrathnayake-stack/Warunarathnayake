@@ -21,7 +21,7 @@ export default function Shell({ language, children }) {
             </nav>
             <div className="nav-actions">
               <LanguageSwitch language={language} />
-              <Link href={localPath(language, "contact") + "#enquiry"} className="button button-small">{t.enquire}</Link>
+              <Link href="/register" className="button button-small">{language === "si" ? "ලියාපදිංචිය" : "Register"}</Link>
             </div>
           </div>
         </header>

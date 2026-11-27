@@ -20,3 +20,11 @@ For a Facebook post or ad, use the deployed site's `/contact?utm_source=facebook
 ## Cloudflare Workers
 
 Authenticate Wrangler in the intended Cloudflare account before deploying the configured `waruna-science` Worker. Configure `SUPABASE_URL` in the Worker's runtime variables and add `SUPABASE_SECRET_KEY` as a Worker secret. Build with `npm run worker:build` and deploy with `npm run worker:deploy`. The local Worker preview command is `npm run worker:preview`.
+
+## Registration campaigns and office dashboard
+
+Share `/register?utm_source=whatsapp` on WhatsApp or use `utm_source=facebook` for Facebook. The registration flow saves to Supabase before showing the WhatsApp handoff. WhatsApp receives only the grade and reference number.
+
+Apply the registration SQL migration and provision the SHA-256 digest of a random server-only token in `private.waruna_registration_credentials`. Set `REGISTRATION_WRITE_TOKEN`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_URL` in the runtime. Only the write RPC accepts the token. Keep it out of the repository and client bundle.
+
+For the office dashboard at `/admin`, set `OFFICE_SITE_URL` to the production site origin. In Supabase Auth URL Configuration, add the exact HTTPS URL `https://waruna.ceyteq.online/admin/callback` as an allowed redirect. Email sign-in requires working Supabase email delivery. The dashboard and database access policy allow only the verified Waruna office email.
