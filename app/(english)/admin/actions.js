@@ -4,18 +4,18 @@ import { redirect } from "next/navigation";
 import { adminEmail } from "../../../lib/registration";
 import { getOfficeClient } from "../../../lib/supabase-auth";
 
-export async function requestSignIn(form) {
+export async function signIn(form) {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  if (email !== adminEmail) redirect("/admin?status=restricted");
+  const password = String(form.get("password") ?? "");
+  const officeEmail = process.env.OFFICE_LOGIN_EMAIL ?? adminEmail;
+  if (email !== officeEmail || password.length < 14 || new TextEncoder().encode(password).length > 72) {
+    redirect("/admin?status=invalid");
+  }
 
   const supabase = await getOfficeClient(true);
-  const site = process.env.OFFICE_SITE_URL;
-  if (!supabase || !site) redirect("/admin?status=unavailable");
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: new URL("/admin/callback", site).href, shouldCreateUser: true },
-  });
-  redirect(error ? "/admin?status=email-error" : "/admin?status=sent");
+  if (!supabase) redirect("/admin?status=unavailable");
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  redirect(error ? "/admin?status=invalid" : "/admin");
 }
 
 export async function signOut() {

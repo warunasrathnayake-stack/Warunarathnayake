@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { grades } from "../lib/content";
+import { grades, venues } from "../lib/content";
 import { whatsappNumber } from "../lib/registration";
 
 const steps = ["ශ්‍රේණිය", "විස්තර", "තහවුරු කිරීම"];
@@ -16,6 +16,7 @@ const fields = [
 export default function RegistrationForm({ initialGrade, source }) {
   const [grade, setGrade] = useState(initialGrade);
   const [step, setStep] = useState(1);
+  const [classType, setClassType] = useState("root");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [receipt, setReceipt] = useState(null);
@@ -75,14 +76,29 @@ export default function RegistrationForm({ initialGrade, source }) {
           <div className="registration-card">
             <h2>ඔබේ ශ්‍රේණිය තෝරන්න</h2>
             <div className="registration-grades">
-              {grades.map(number => <button type="button" key={number} aria-pressed={grade === String(number)} onClick={() => setGrade(String(number))}>{number} ශ්‍රේණිය</button>)}
+              {grades.map(number => <button type="button" key={number} aria-pressed={grade === String(number)} onClick={() => {
+                setGrade(String(number));
+                setClassType("root");
+              }}>{number} ශ්‍රේණිය</button>)}
             </div>
           </div>
           {grade && <div className="registration-card registration-schedule">
             <h2>{grade} ශ්‍රේණිය · පන්ති කාලසටහන</h2>
-            <p>පන්ති දිනය, වේලාව සහ ඔබට පහසු ස්ථානය පිළිබඳව අපි ඔබට දැනුම් දෙන්නෙමු.</p>
+            <div className="registration-grades registration-class-types" role="group" aria-label="පන්ති වර්ගය">
+              <button type="button" aria-pressed={classType === "root"} aria-controls="class-information" onClick={() => setClassType("root")}>Root Class තොරතුරු</button>
+              <button type="button" aria-pressed={classType === "online"} aria-controls="class-information" onClick={() => setClassType("online")}>Online Class තොරතුරු</button>
+            </div>
+            <div id="class-information" className="registration-class-information" aria-live="polite">
+              <strong>{grade} ශ්‍රේණිය · {classType === "root" ? "Root Class" : "Online Class"}</strong>
+              {classType === "root" && <p>පන්ති ආයතන · {venues.map(venue => venue.name + " – " + venue.town).join(" / ")}</p>}
+              <p>දිනය හා වේලාව · තහවුරු කළ පසු මෙහි පළ කෙරේ.</p>
+              {classType === "online" && <p>Online පන්තියේ විස්තර සහ සම්බන්ධ වීමේ link එක පසුව දැනුම් දෙන්නෙමු.</p>}
+            </div>
             <button className="registration-cta" type="button" onClick={() => go(2)}>ලියාපදිංචි වන්න</button>
           </div>}
+          {grade && <figure className="registration-promo">
+            <img src="/launch-flyer.webp" width="1450" height="816" alt="වරුණ රත්නායක සර්ගේ නව විද්‍යා පන්ති ප්‍රචාරක දැන්වීම" />
+          </figure>}
         </>}
 
         <form className="registration-card registration-details" onSubmit={submit} hidden={step !== 2}>

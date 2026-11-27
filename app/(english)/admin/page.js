@@ -1,16 +1,14 @@
 import Link from "next/link";
 import { adminEmail } from "../../../lib/registration";
 import { getOfficeClient } from "../../../lib/supabase-auth";
-import { requestSignIn, signOut } from "./actions";
+import { signIn, signOut } from "./actions";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Office registrations", robots: { index: false, follow: false } };
 
 const statuses = {
-  sent: "Check your inbox for the sign-in link. Open it in the same browser.",
-  restricted: "Sign-in is restricted to the Waruna office account.",
+  invalid: "Check your office username and password.",
   unavailable: "Office sign-in is currently unavailable.",
-  "email-error": "The sign-in email could not be sent. Please try again later.",
   "link-error": "This link could not be verified. Request a new sign-in link.",
 };
 
@@ -23,15 +21,16 @@ export default async function AdminPage({ searchParams }) {
   const supabase = await getOfficeClient();
   const authResponse = supabase ? await supabase.auth.getUser() : null;
   const user = authResponse?.data?.user;
-  if (user?.email?.toLowerCase() !== adminEmail || !user.email_confirmed_at) {
+  if (user?.email?.toLowerCase() !== (process.env.OFFICE_LOGIN_EMAIL ?? adminEmail) || !user.email_confirmed_at) {
     return (
       <section className="container admin-wrap">
         <div className="card admin-login">
           <h1>Waruna office sign-in</h1>
           <p>Use the office email to view student registrations.</p>
-          <form className="lead-form" action={requestSignIn}>
-            <label>Email address <input name="email" type="email" autoComplete="email" required /></label>
-            <button className="button">Email sign-in link</button>
+          <form className="lead-form" action={signIn}>
+            <label>Office username <input name="email" type="email" autoComplete="username" required /></label>
+            <label>Password <input name="password" type="password" autoComplete="current-password" required /></label>
+            <button className="button">Sign in</button>
           </form>
           {typeof status === "string" && Object.hasOwn(statuses, status) && <p role="status">{statuses[status]}</p>}
         </div>

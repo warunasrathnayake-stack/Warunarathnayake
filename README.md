@@ -28,3 +28,7 @@ Share `/register?utm_source=whatsapp` on WhatsApp or use `utm_source=facebook` f
 Apply the registration SQL migration and provision the SHA-256 digest of a random server-only token in `private.waruna_registration_credentials`. Set `REGISTRATION_WRITE_TOKEN`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_URL` in the runtime. Only the write RPC accepts the token. Keep it out of the repository and client bundle.
 
 For the office dashboard at `/admin`, set `OFFICE_SITE_URL` to the production site origin. In Supabase Auth URL Configuration, add the exact HTTPS URL `https://waruna.ceyteq.online/admin/callback` as an allowed redirect. Email sign-in requires working Supabase email delivery. The dashboard and database access policy allow only the verified Waruna office email.
+
+### Office password setup
+
+For password-based office access, deploy the `waruna-office-setup` Supabase function and apply the office setup migration. Store the exact office username in the server-only `OFFICE_LOGIN_EMAIL` variable. An operator inserts a SHA-256 hash of a random, expiring one-time token and the same username into the private setup table. Share the original setup token only with the authorized operator, as a link fragment on `/admin/setup`. The operator generates or chooses a password there. The Edge Function consumes the setup token and provisions the account in Supabase Auth.
