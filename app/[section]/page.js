@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import LeadForm from "../lead-form";
+import SubscribeForm from "../subscribe-form";
 import { email, facebook, grades, phone, venues } from "../../lib/content";
 
 const titles = {
@@ -71,11 +72,14 @@ function Gallery() {
 function Contact({ query }) {
   return (
     <div className="contact-grid">
-      <aside className="card contact-card">
+      <aside className="contact-sidebar">
+        <div className="card contact-card">
         <h2>වරුණ රත්නායක</h2>
         <p><a href="tel:+94719540250">{phone}</a></p>
         <p><a href={`mailto:${email}`}>{email}</a></p>
         <p><a href={facebook}>Facebook ↗</a></p>
+        </div>
+        <SubscribeForm />
       </aside>
       <LeadForm grade={query.grade} venue={query.venue} source={query.utm_source} />
     </div>

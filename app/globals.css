@@ -46,6 +46,7 @@ h1,h2,h3{line-height:1.3}
 .gallery figure{border-radius:10px;overflow:hidden;background:#fffdf6;border:1px solid var(--line)}
 .gallery img{width:100%;aspect-ratio:16/9;object-fit:cover}.gallery figcaption{padding:12px 16px}
 .contact-card a{overflow-wrap:anywhere}
+.contact-sidebar{display:grid;gap:16px}
 .lead-form{display:grid;gap:12px}.lead-form label{display:grid;gap:4px;font-size:.95rem}
 .lead-form input:not([type=checkbox]),.lead-form select{width:100%;border:1px solid #c4c9bb;background:white;color:var(--ink);border-radius:5px;padding:8px 10px;min-height:42px}
 .lead-form label[hidden]{display:none}.lead-form button{justify-self:start}.lead-form button:disabled{opacity:.7}
