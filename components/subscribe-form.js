@@ -29,16 +29,18 @@ export default function SubscribeForm({ language }) {
   }
 
   return (
-    <form className="card lead-form" id="subscribe" onSubmit={submit}>
+    <form className="glass form-card lead-form" id="subscribe" onSubmit={submit}>
       <h2>{t.updates}</h2>
-      <label>{t.email}<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
-      <label hidden>Website<input name="website" autoComplete="off" tabIndex={-1} /></label>
-      <label className="consent"><input name="consent" type="checkbox" required /> {t.subConsent}</label>
-      <button className="button" disabled={status === "sending"}>{status === "sending" ? t.sending : t.subscribe}</button>
-      <div role="status">
-        {status === "success" && <p className="success">{t.subSuccess}</p>}
-        {status === "invalid" && <p className="error">{t.subInvalid}</p>}
-        {status === "error" && <p className="error">{t.subError}</p>}
+      <div className="field-group">
+        <label className="field">{t.email}<input name="email" type="email" autoComplete="email" maxLength={254} required /></label>
+        <label hidden>Website<input name="website" autoComplete="off" tabIndex={-1} /></label>
+        <label className="consent"><input name="consent" type="checkbox" required /> {t.subConsent}</label>
+        <button className="btn" disabled={status === "sending"}>{status === "sending" ? t.sending : t.subscribe}</button>
+        <div className="status" role="status">
+          {status === "success" && <p className="success">{t.subSuccess}</p>}
+          {status === "invalid" && <p className="error">{t.subInvalid}</p>}
+          {status === "error" && <p className="error">{t.subError}</p>}
+        </div>
       </div>
     </form>
   );

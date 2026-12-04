@@ -49,25 +49,28 @@ export default function OfficeSetup() {
   }
 
   return (
-    <div className="card admin-login office-setup">
-      <h1>Set your office password</h1>
-      {status === "loading" && <p>Checking setup link…</p>}
-      {["missing", "expired"].includes(status) && <p role="status">Open your original, unused setup link. If you already set a password, sign in.</p>}
-      {status === "done" && <p role="status">Password saved. You can now sign in with your office username.</p>}
-      {["ready", "saving", "error"].includes(status) && <form className="lead-form" onSubmit={submit}>
-        <label>New password
-          <input type={show ? "text" : "password"} name="password" autoComplete="new-password" minLength={14} maxLength={72}
-            required value={password} onChange={event => setPassword(event.target.value)} />
-        </label>
-        <div className="actions">
-          <button type="button" className="button" onClick={generate} disabled={status === "saving"}>Generate strong password</button>
-          <button type="button" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
-        </div>
-        <p>Save this password in your password manager before continuing.</p>
-        <button className="button" disabled={status === "saving"}>{status === "saving" ? "Saving…" : "Set password"}</button>
-        {status === "error" && <p role="alert">Password setup could not be completed. Try again or sign in if you already saved it.</p>}
-      </form>}
-      {status !== "loading" && <p><a href="/admin">Go to office sign-in</a></p>}
-    </div>
+    <section className="container admin-wrap section">
+      <div className="glass form-card office-setup" style={{ maxWidth: 560, margin: "auto" }}>
+        <h1>Set your office password</h1>
+        <p className="form-sub">{status === "loading" ? "Checking setup link…" : null}</p>
+        {status === "loading" && <p>Checking setup link…</p>}
+        {["missing", "expired"].includes(status) && <p role="status" className="status error">Open your original, unused setup link. If you already set a password, sign in.</p>}
+        {status === "done" && <p role="status" className="status success">Password saved. You can now sign in with your office username.</p>}
+        {["ready", "saving", "error"].includes(status) && <form className="field-group" onSubmit={submit}>
+          <label className="field">New password
+            <input type={show ? "text" : "password"} name="password" autoComplete="new-password" minLength={14} maxLength={72}
+              required value={password} onChange={event => setPassword(event.target.value)} />
+          </label>
+          <div className="actions" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
+            <button type="button" className="btn btn-ghost" onClick={generate} disabled={status === "saving"}>Generate strong password</button>
+            <button type="button" className="btn btn-ghost" onClick={() => setShow(!show)}>{show ? "Hide" : "Show"}</button>
+          </div>
+          <p className="muted">Save this password in your password manager before continuing.</p>
+          <button className="btn" disabled={status === "saving"}>{status === "saving" ? "Saving…" : "Set password"}</button>
+          {status === "error" && <p role="alert" className="error">Password setup could not be completed. Try again or sign in if you already saved it.</p>}
+        </form>}
+        {status !== "loading" && <p><a className="text-link" href="/admin">Go to office sign-in</a></p>}
+      </div>
+    </section>
   );
 }

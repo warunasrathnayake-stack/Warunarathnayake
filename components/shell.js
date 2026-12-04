@@ -1,36 +1,34 @@
-import Link from "next/link";
-import LanguageSwitch from "./language-switch";
+import Nav from "./nav";
+import { CornerFlourish, SideMotif } from "./decor";
 import { facebook } from "../lib/content";
-import { localPath, sectionKeys, words } from "../lib/locale";
+import { localPath, words } from "../lib/locale";
 import "../app/globals.css";
+
+const fontHref =
+  "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Manrope:wght@600;700;800&family=Sora:wght@600;700;800&family=Noto+Sans+Sinhala:wght@400;500;700&display=swap";
 
 export default function Shell({ language, children }) {
   const t = words[language];
   return (
     <html lang={language}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link href={fontHref} rel="stylesheet" />
+      </head>
       <body>
-        <header className="site-header">
-          <div className="container nav">
-            <Link href={localPath(language)} className="brand" aria-label={t.siteTitle}>
-              <span className="brand-mark" aria-hidden="true">W</span>
-              <span>WARUNA <strong>SCIENCE ACADEMY</strong></span>
-            </Link>
-            <nav aria-label={language === "si" ? "ප්‍රධාන මෙනුව" : "Main navigation"}>
-              <Link href={localPath(language)}>{t.home}</Link>
-              {sectionKeys.map(section => <Link href={localPath(language, section)} key={section}>{t[section]}</Link>)}
-            </nav>
-            <div className="nav-actions">
-              <LanguageSwitch language={language} />
-              <Link href="/register" className="button button-small">{language === "si" ? "ලියාපදිංචිය" : "Register"}</Link>
-            </div>
-          </div>
-        </header>
+        <Nav language={language} />
         <main>{children}</main>
-        <footer className="site-footer">
+        <footer className="site-footer section">
+          <SideMotif size={170} tone="#FFCD00" className="float-slower" style={{ top: "-46px", right: "4%", opacity: .5 }} />
           <div className="container footer-inner">
-            <div><strong>{t.name}</strong><p>{t.footer}</p></div>
-            <a href={facebook}>Facebook →</a>
+            <div>
+              <strong>{t.name}</strong>
+              <p>{t.footer}</p>
+            </div>
+            <a href={facebook} target="_blank" rel="noopener noreferrer">Facebook →</a>
           </div>
+          <CornerFlourish size={120} tone="#D90416" className="float-slow" style={{ bottom: "-26px", left: "2%", opacity: .28 }} />
         </footer>
       </body>
     </html>
