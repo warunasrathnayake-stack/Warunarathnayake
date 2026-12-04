@@ -8,7 +8,12 @@ export async function signIn(form) {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   const officeEmail = process.env.OFFICE_LOGIN_EMAIL ?? adminEmail;
-  if (email !== officeEmail || password.length < 14 || new TextEncoder().encode(password).length > 72) {
+  // Credentials are validated by Supabase Auth. The password-length minimum only
+  // applies when this app sets a new password via its own setup flow; passwords
+  // provisioned through the Supabase Admin API may be shorter, so no length
+  // gate is applied at sign-in. The 72-byte guard is kept because longer
+  // passwords cannot authenticate with the auth backend's hashing.
+  if (email !== officeEmail || new TextEncoder().encode(password).length > 72) {
     redirect("/admin?status=invalid");
   }
 
