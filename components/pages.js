@@ -4,6 +4,7 @@ import SubscribeForm from "./subscribe-form";
 import { email, facebook, grades, phone, venues } from "../lib/content";
 import { localPath, sectionKeys, words } from "../lib/locale";
 import { CornerFlourish, DotCluster, Mandala, RadialBurst, SideMotif } from "./decor";
+import BranchLogo from "./branch-logo";
 
 export function Home({ language }) {
   const t = words[language];
@@ -15,6 +16,7 @@ export function Home({ language }) {
         <DotCluster size={130} className="float-slower" style={{ top: "18%", left: "-42px", opacity: .8 }} />
         <div className="container hero-grid">
           <div className="hero-copy rise">
+            <BranchLogo language={language} />
             <p className="eyebrow">{t.seminar}</p>
             <h1>{t.hero}</h1>
             <p className="hero-detail">{t.heroText}</p>

@@ -592,6 +592,70 @@ h1, h2, h3, h4 { font-family: var(--font-sora); line-height: 1.12; letter-spacin
 .footer-inner a { font-family: var(--font-manrope); font-weight: 700; color: var(--red); display: inline-flex; align-items: center; gap: 6px; transition: gap .18s ease; }
 .footer-inner a:hover { gap: 11px; }
 
+/* ------------------------------------------------- branch logo lockup ---- */
+.branch-logo {
+  display: inline-flex; align-items: center; gap: 14px;
+  position: relative; padding: 18px 26px;
+  border-radius: var(--r-pill);
+  background: linear-gradient(180deg, #fff, #fdf3d8);
+  border: 1px solid var(--soft-line);
+  box-shadow: var(--sh-3), inset 0 1px 0 rgba(255, 255, 255, .9), inset 0 -2px 6px rgba(217, 4, 22, .06);
+  max-width: 100%;
+}
+.branch-logo .bl-core {
+  position: relative;
+  display: inline-flex; flex-direction: column; align-items: center;
+  gap: 8px; padding: 6px 26px;
+}
+.branch-logo .bl-wordmark {
+  display: inline-flex; align-items: center; gap: 12px;
+}
+.branch-logo .bl-road { flex: none; }
+.branch-logo .bl-text { display: inline-flex; flex-direction: column; align-items: flex-start; line-height: 1.05; }
+.branch-logo .bl-text b {
+  font-family: var(--font-sora); font-weight: 800; letter-spacing: -.02em;
+  color: var(--charcoal); font-size: clamp(1.05rem, 2.4vw, 1.5rem);
+}
+.branch-logo .bl-text i {
+  font-style: normal; font-family: var(--font-manrope); font-weight: 700;
+  color: var(--red); font-size: clamp(.78rem, 1.6vw, 1rem);
+  letter-spacing: .22em; text-transform: uppercase;
+}
+.branch-logo .bl-code {
+  position: absolute; top: -12px; right: -10px;
+  font-family: var(--font-manrope); font-weight: 800; font-size: .68rem;
+  letter-spacing: .12em; color: #fff;
+  background: linear-gradient(180deg, var(--red), var(--crimson));
+  padding: 5px 12px; border-radius: 999px;
+  box-shadow: var(--sh-2), inset 0 1px 0 rgba(255, 255, 255, .35);
+  border: 2px solid #fff;
+}
+.branch-logo .bl-highlight {
+  position: absolute; left: 14px; right: 14px; bottom: 4px; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--gold), var(--red), var(--gold), transparent);
+  border-radius: 2px; opacity: .85;
+}
+.branch-logo .bl-highlight-b { bottom: auto; top: 4px; opacity: .35; }
+.branch-logo .bl-orb {
+  position: absolute; width: 14px; height: 14px; border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(255, 205, 0, .22);
+  z-index: 0;
+}
+.branch-logo .bl-orb-l { left: 6px; top: 18px; background: var(--red); }
+.branch-logo .bl-orb-l2 { left: 24px; top: 42px; background: var(--gold); width: 10px; height: 10px; }
+.branch-logo .bl-orb-r { right: 6px; top: 18px; background: var(--gold); }
+.branch-logo .bl-orb-r2 { right: 24px; top: 42px; background: var(--red); width: 10px; height: 10px; }
+.branch-logo .bl-side { display: inline-flex; align-items: center; z-index: 0; opacity: .9; }
+@media (max-width: 780px) {
+  .branch-logo { gap: 10px; padding: 14px 18px; }
+  .branch-logo .bl-text b { font-size: .98rem; }
+  .branch-logo .bl-orb-l2, .branch-logo .bl-orb-r2 { display: none; }
+}
+@media (max-width: 480px) {
+  .branch-logo .bl-side { display: none; }
+  .branch-logo { padding: 12px 16px; }
+}
+
 /* ------------------------------------------------------------- responsive -- */
 @media (max-width: 980px) {
   .grade-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
