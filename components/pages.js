@@ -5,6 +5,7 @@ import { email, facebook, grades, phone, venues } from "../lib/content";
 import { localPath, sectionKeys, words } from "../lib/locale";
 import { CornerFlourish, DotCluster, Mandala, RadialBurst, SideMotif } from "./decor";
 import BranchLogo from "./branch-logo";
+import ScheduleCalendar from "./schedule-calendar";
 
 export function Home({ language }) {
   const t = words[language];
@@ -40,6 +41,8 @@ export function Home({ language }) {
           </figure>
         </div>
       </section>
+
+      <ScheduleCalendar language={language} />
 
       <section className="section section-pad">
         <SideMotif size={150} tone="#3468A8" className="float-slow" style={{ top: "20px", left: "-52px", opacity: .5 }} />
