@@ -17,7 +17,9 @@ export function Home({ language }) {
         <DotCluster size={130} className="float-slower" style={{ top: "18%", left: "-42px", opacity: .8 }} />
         <div className="container hero-grid">
           <div className="hero-copy rise">
-            <BranchLogo language={language} />
+            <div className="logo-stage">
+              <BranchLogo language={language} />
+            </div>
             <p className="eyebrow">{t.seminar}</p>
             <h1>{t.hero}</h1>
             <p className="hero-detail">{t.heroText}</p>
@@ -29,16 +31,15 @@ export function Home({ language }) {
               <Link className="btn" href="/register">{language === "si" ? "ලියාපදිංචි වන්න" : "Register for classes"} <span aria-hidden="true">→</span></Link>
               <Link className="text-link" href={classes}>{t.explore} <span aria-hidden="true">→</span></Link>
             </div>
+            <div className="hero-band" aria-label={t.science}>
+              <span className="band-chip"><b>6</b><span>{t.grade}</span></span>
+              <span className="band-chip"><b>7</b><span>{t.grade}</span></span>
+              <span className="band-chip"><b>8</b><span>{t.grade}</span></span>
+              <span className="band-chip"><b>9</b><span>{t.grade}</span></span>
+              <span className="band-chip"><b>10</b><span>{t.grade}</span></span>
+              <span className="band-chip gold"><b>11</b><span>{t.grade}</span></span>
+            </div>
           </div>
-          <figure className="hero-photo rise-d1">
-            <div className="frame">
-              <img src="/launch-flyer.webp" width="1450" height="816" alt={t.heroImage} fetchPriority="high" />
-            </div>
-            <div className="badge">
-              <b>6–11</b>
-              <span>{t.science}</span>
-            </div>
-          </figure>
         </div>
       </section>
 
