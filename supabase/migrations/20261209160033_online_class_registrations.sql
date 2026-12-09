@@ -34,6 +34,13 @@ create table public.online_class_invites (
 
 create schema online_registration_private;
 revoke all on schema online_registration_private from public, anon, authenticated;
+create table online_registration_private.online_registration_credentials (
+  singleton boolean primary key default true check (singleton),
+  token_hash bytea not null check (octet_length(token_hash) = 32)
+);
+alter table online_registration_private.online_registration_credentials enable row level security;
+revoke all on online_registration_private.online_registration_credentials from public, anon, authenticated, service_role;
+
 create table online_registration_private.online_registration_rate_buckets (
   scope text not null check (scope in ('ip', 'guardian')),
   fingerprint text not null check (fingerprint ~ '^[0-9a-f]{64}$'),
@@ -48,13 +55,9 @@ alter table public.online_class_invites enable row level security;
 alter table online_registration_private.online_registration_rate_buckets enable row level security;
 revoke all on public.online_class_registrations, public.online_class_invites from public, anon, authenticated, service_role;
 revoke all on online_registration_private.online_registration_rate_buckets from public, anon, authenticated, service_role;
-grant select on public.online_class_registrations to authenticated, service_role;
+grant select on public.online_class_registrations to authenticated;
 grant update (status) on public.online_class_registrations to authenticated;
-grant insert on public.online_class_registrations to service_role;
 grant select, insert, update on public.online_class_invites to authenticated;
-grant select on public.online_class_invites to service_role;
-grant usage on schema online_registration_private to service_role;
-grant select, insert, update, delete on online_registration_private.online_registration_rate_buckets to service_role;
 
 -- Match both office identities already used by the physical registration policies.
 create policy "Office reads online registrations" on public.online_class_registrations
@@ -124,7 +127,7 @@ $$;
 revoke all on function public.online_class_counts() from public, anon, authenticated;
 grant execute on function public.online_class_counts() to authenticated;
 
-create function public.submit_online_class_registration(
+create function online_registration_private.store_registration(
   p_id uuid, p_grade smallint, p_group smallint, p_student_name text, p_student_phone text,
   p_address text, p_school text, p_guardian_name text, p_guardian_phone text, p_secondary_phone text,
   p_consent boolean, p_guardian_key text, p_ip_key text
@@ -176,7 +179,44 @@ begin
   return 'accepted';
 end;
 $$;
-revoke all on function public.submit_online_class_registration(uuid, smallint, smallint, text, text, text, text, text, text, text, boolean, text, text) from public, anon, authenticated;
-grant execute on function public.submit_online_class_registration(uuid, smallint, smallint, text, text, text, text, text, text, text, boolean, text, text) to service_role;
+revoke all on function online_registration_private.store_registration(uuid, smallint, smallint, text, text, text, text, text, text, text, boolean, text, text) from public, anon, authenticated, service_role;
+
+-- This is the only public entry point. A dedicated high-entropy deployment token
+-- authorizes one enrollment operation. It cannot query records or return invites alone.
+create function public.submit_online_class_registration(
+  p_token text, p_default_invite text,
+  p_id uuid, p_grade smallint, p_group smallint, p_student_name text, p_student_phone text,
+  p_address text, p_school text, p_guardian_name text, p_guardian_phone text, p_secondary_phone text,
+  p_consent boolean, p_guardian_key text, p_ip_key text
+) returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  invite text;
+  outcome text;
+begin
+  if p_token is null or char_length(p_token) <> 96 or not exists (
+    select 1 from online_registration_private.online_registration_credentials
+    where singleton and token_hash = pg_catalog.sha256(pg_catalog.convert_to(p_token, 'UTF8'))
+  ) then
+    raise insufficient_privilege;
+  end if;
+
+  select invite_url into invite from public.online_class_invites where grade = p_grade;
+  invite := coalesce(invite, p_default_invite);
+  if invite is null or invite !~ '^https://chat[.]whatsapp[.]com/[A-Za-z0-9]{20,32}$' then
+    return pg_catalog.jsonb_build_object('state', 'unavailable');
+  end if;
+
+  outcome := online_registration_private.store_registration(
+    p_id, p_grade, p_group, p_student_name, p_student_phone, p_address, p_school,
+    p_guardian_name, p_guardian_phone, p_secondary_phone, p_consent, p_guardian_key, p_ip_key
+  );
+  if outcome = 'accepted' then
+    return pg_catalog.jsonb_build_object('state', outcome, 'invite', invite);
+  end if;
+  return pg_catalog.jsonb_build_object('state', outcome);
+end;
+$$;
+revoke all on function public.submit_online_class_registration(text, text, uuid, smallint, smallint, text, text, text, text, text, text, text, boolean, text, text) from public, anon, authenticated, service_role;
+grant execute on function public.submit_online_class_registration(text, text, uuid, smallint, smallint, text, text, text, text, text, text, text, boolean, text, text) to anon;
 
 commit;

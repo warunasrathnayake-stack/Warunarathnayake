@@ -1,9 +1,9 @@
 import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
+import { createClient } from "@supabase/supabase-js";
 import { readFormRequest } from "../../../lib/form-request";
 import { validInvite, validateRegistration } from "../../../lib/online-classes.mjs";
 import { configuredInvites, onlineRegistrationEnabled, uuidV4 } from "../../../lib/online-office";
-import { getSupabase } from "../../../lib/supabase-server";
 
 export const runtime = "nodejs";
 
@@ -18,18 +18,23 @@ export async function POST(request) {
   const { errors, slot, values } = validateRegistration(input);
   if (!slot || Object.keys(errors).length) return reply({ code: "invalid", errors }, 422);
 
-  const secret = process.env.ONLINE_REGISTRATION_RATE_SECRET;
-  const supabase = onlineRegistrationEnabled() && secret?.length >= 32 ? getSupabase() : null;
-  if (!supabase) return reply({ code: "unavailable" }, 503);
-
-  const config = await supabase.from("online_class_invites").select("invite_url").eq("grade", slot.grade).maybeSingle();
-  if (config.error) return reply({ code: "unavailable" }, 503);
-  const invite = config.data?.invite_url ?? configuredInvites()[slot.grade];
-  if (!validInvite(invite)) return reply({ code: "unavailable" }, 503);
+  const {
+    SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY,
+    ONLINE_REGISTRATION_WRITE_TOKEN: token, ONLINE_REGISTRATION_RATE_SECRET: secret,
+  } = process.env;
+  if (!onlineRegistrationEnabled() || !SUPABASE_PUBLISHABLE_KEY || token?.length !== 96 || !(secret?.length >= 32)) {
+    return reply({ code: "unavailable" }, 503);
+  }
+  const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  const defaultInvite = configuredInvites()[slot.grade];
 
   const hash = (type, value) => createHmac("sha256", secret).update(type + ":" + value).digest("hex");
   const ip = process.env.VERCEL ? request.headers.get("x-vercel-forwarded-for")?.split(",")[0].trim() : null;
   const { data, error } = await supabase.rpc("submit_online_class_registration", {
+    p_token: token,
+    p_default_invite: validInvite(defaultInvite) ? defaultInvite : null,
     p_id: input.requestId,
     p_grade: slot.grade,
     p_group: slot.group,
@@ -45,8 +50,8 @@ export async function POST(request) {
     p_ip_key: ip && isIP(ip) ? hash("ip", ip) : null,
   });
   if (error) return reply({ code: "unavailable" }, 503);
-  if (data === "limited") return reply({ code: "limited" }, 429, { "Retry-After": "3600" });
-  if (data === "duplicate") return reply({ code: "duplicate" }, 409);
-  if (data !== "accepted") return reply({ code: "unavailable" }, 503);
-  return reply({ id: input.requestId, invite }, 201);
+  if (data?.state === "limited") return reply({ code: "limited" }, 429, { "Retry-After": "3600" });
+  if (data?.state === "duplicate") return reply({ code: "duplicate" }, 409);
+  if (data?.state !== "accepted" || !validInvite(data.invite)) return reply({ code: "unavailable" }, 503);
+  return reply({ id: input.requestId, invite: data.invite }, 201);
 }
