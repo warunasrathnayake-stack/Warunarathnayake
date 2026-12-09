@@ -1,0 +1,4 @@
+@media (max-width: 1000px) {
+  .onlineShell :global(.nav) { flex-wrap: wrap; gap: 9px; padding-block: 13px; }
+  .onlineShell :global(.nav nav) { order: 3; width: 100%; overflow: auto; justify-content: space-between; }
+}

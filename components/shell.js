@@ -4,11 +4,11 @@ import { facebook } from "../lib/content";
 import { localPath, sectionKeys, words } from "../lib/locale";
 import "../app/globals.css";
 
-export default function Shell({ language, children }) {
+export default function Shell({ language, children, bodyClassName }) {
   const t = words[language];
   return (
     <html lang={language}>
-      <body>
+      <body className={bodyClassName}>
         <header className="site-header">
           <div className="container nav">
             <Link href={localPath(language)} className="brand" aria-label={t.siteTitle}>

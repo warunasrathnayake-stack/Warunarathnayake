@@ -50,6 +50,7 @@ export default async function AdminPage({ searchParams }) {
   return (
     <section className="container admin-wrap">
       <div className="admin-bar"><div><h1>Class registrations</h1>{!error && <p>{count ?? 0} total</p>}</div><form action={signOut}><button className="button">Sign out</button></form></div>
+      <nav className="admin-pages" aria-label="Office modules"><Link href="/admin/online-registrations">Online Class Registrations</Link></nav>
       {error ? <p role="alert">Registrations could not be loaded.</p> : !data.length ? (
         <p>{page === 1 ? "No registrations yet." : "No registrations on this page."}</p>
       ) : (
