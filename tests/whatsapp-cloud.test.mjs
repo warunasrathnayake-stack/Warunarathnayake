@@ -138,3 +138,35 @@ test("CEYTEQ dispatch requires an explicit reply, correct WABA and allowlisted t
   }
   assert.equal(sent,1);
 });
+
+test("registration templates are dedicated, approved and pinned to the exact Waruna registration URL",async () => {
+  const { registrationTemplates } = await import("../lib/whatsapp-cloud.mjs");
+  const cfg = { ...config,registrationTemplateIds:new Set(["500001","500002","500003"]) };
+  const template = (id,text,status="APPROVED") => ({ id,name:"waruna_registration",language:"en_US",status,components:[{ type:"BODY",text }] });
+  const provider = async () => json({ data:[
+    template("500001","Register at https://waruna.ceyteq.online/online-registration."),
+    template("500002","Register at https://waruna.ceyteq.online/online-registration-lookalike"),
+    template("500003","Register at https://waruna.ceyteq.online/online-registration","PENDING"),
+    template("500004","Register at https://waruna.ceyteq.online/online-registration"),
+  ] });
+  assert.deepEqual((await registrationTemplates(cfg,provider)).map((template) => template.id),["500001"]);
+  assert.equal(await registrationTemplates({ ...cfg,shared:true },provider),null);
+});
+
+test("queued campaign needs dedicated activation and a still-approved Waruna registration template",async () => {
+  const item={ ...row,kind:"template",campaign:true,payload:{ name:"waruna_registration",language:"en_US" } };
+  const cfg = { ...config,production:true,registrationCampaigns:true,registrationTemplateIds:new Set(["500001"]) };
+  let sent=0;
+  const provider=async (url) => {
+    if (url.includes("?fields=id,display")) return json({ id:cfg.phoneId,display_phone_number:cfg.sender,code_verification_status:"VERIFIED" });
+    if (url.includes("/phone_numbers")) return json({ data:[{ id:cfg.phoneId }] });
+    if (url.includes("/message_templates")) return json({ data:[{ id:"500001",name:"waruna_registration",language:"en_US",status:"APPROVED",
+      components:[{ type:"BODY",text:"https://waruna.ceyteq.online/online-registration" }] }] });
+    sent+=1;
+    return json({ messages:[{ id:"wamid.synthetic_campaign" }] });
+  };
+  assert.equal(await dispatchOne(fixture(item).db,{ ...cfg,registrationCampaigns:false },provider),"failed");
+  assert.equal(sent,0);
+  assert.equal(await dispatchOne(fixture(item).db,cfg,provider),"accepted");
+  assert.equal(sent,1);
+});

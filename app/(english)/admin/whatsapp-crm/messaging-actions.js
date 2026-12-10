@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { getOnlineOffice, configuredInvites } from "../../../../lib/online-office";
 import { getSupabase } from "../../../../lib/supabase-server";
 import { ceyteqTestProfile, crmEnabled, sharedWarunaProfile } from "../../../../lib/whatsapp-config";
-import { approvedTemplates, cloudConfig, diagnostics, dispatchOne, graph, senderStatus } from "../../../../lib/whatsapp-cloud.mjs";
+import { approvedTemplates, cloudConfig, diagnostics, dispatchOne, graph, registrationTemplates, senderStatus } from "../../../../lib/whatsapp-cloud.mjs";
 import { validInvite, validRegistrationCode } from "../../../../lib/online-classes.mjs";
 
 const base = "/admin/whatsapp-crm";
@@ -131,7 +131,8 @@ export async function enqueueCampaign(form) {
       !Number.isInteger(count) || count < 1 || count > 300 || typeof id !== "string" || !uuid.test(id)) {
     redirect(base + "/campaigns?state=invalid");
   }
-  const chosen = (await approvedTemplates(config))?.find((template) => template.id === form.get("template"));
+  if (!config?.registrationCampaigns) redirect(base + "/campaigns?state=disabled");
+  const chosen = (await registrationTemplates(config))?.find((template) => template.id === form.get("template"));
   if (!chosen) redirect(base + "/campaigns?state=template");
   const { data, error } = await client.rpc("waruna_crm_enqueue_campaign", {
     p_id: id, p_grade: grade, p_name: chosen.name, p_language: chosen.language, p_expected: count,
@@ -142,7 +143,7 @@ export async function enqueueCampaign(form) {
 export async function processQueue(form) {
   await office();
   const config = cloudConfig();
-  if (form.get("approve") !== "on" || !config?.production) redirect(base + "/campaigns?state=disabled");
+  if (form.get("approve") !== "on" || !config?.registrationCampaigns) redirect(base + "/campaigns?state=disabled");
   const outcome = await sendQueued(null, config);
   redirect(base + "/campaigns?state=" + outcome);
 }

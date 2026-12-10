@@ -25,6 +25,7 @@ try {
   await db.exec(await readFile(migration, "utf8"));
   await db.exec(await readFile(new URL("20261210180000_whatsapp_crm_messaging.sql", migration), "utf8"));
   await db.exec(await readFile(new URL("20261210200000_waruna_crm_meta_lead_ads.sql",migration),"utf8"));
+  await db.exec(await readFile(new URL("20261210210000_waruna_crm_conversation_assignments.sql",migration),"utf8"));
   const owner = JSON.stringify({ email: "office@example.test", sub: "9cb171bf-f4d0-41b8-a12d-88322cd99cf3" });
   const other = JSON.stringify({ email: "other@example.test", sub: "5b2e0d95-9463-4d63-ba7f-ef28be8437f2" });
 
@@ -81,7 +82,7 @@ try {
   assert.equal((await db.query("select count(*)::int as count from public.waruna_crm_consents")).rows[0].count, 0);
   await db.query("select public.waruna_crm_record_consent($1,'opted_in','Synthetic consent evidence')", [lead.id]);
   await db.query("select public.waruna_crm_record_consent($1,'opted_out','Synthetic opt-out evidence')", [lead.id]);
-  assert.equal((await db.query("select decision from public.waruna_crm_consents order by recorded_at desc limit 1")).rows[0].decision, "opted_out");
+  assert.equal((await db.query("select decision from public.waruna_crm_consents order by recorded_at desc,event_order desc limit 1")).rows[0].decision, "opted_out");
   const candidate = (id) => db.query("select public.waruna_crm_registration_candidates($1,2027)::int as count", [id]);
   assert.equal((await candidate(lead.id)).rows[0].count, 0);
   const physical = (await db.query("select id from public.waruna_crm_leads where grade=8")).rows[0];
@@ -158,12 +159,73 @@ try {
   assert.equal(await scalar("public.waruna_crm_ack_review($1)",["a".repeat(64)]),true);
   await assert.rejects(ingest([metaEvent]),{ code:"42501" });
   await db.exec("reset role");
+  await db.exec("set role service_role");
+  await db.exec("reset role");
+  await db.query("update public.waruna_crm_contacts set last_inbound_at=null where id=$1",[contact.id]);
+  await db.exec("set role service_role");
+  const anchor = { ...messages[0],provider_id:"wamid.shared_origin",sent_at:new Date(Date.now()-5000).toISOString(),referral_id:"120001",referral_type:"ad" };
+  await capture([anchor]);
+  await scalar("public.waruna_crm_capture_ctwa($1)",[JSON.stringify([{ provider_id:anchor.provider_id,phone_number_id:"120002" }])]);
+  await db.exec("reset role; set role authenticated");
+  await db.query("select public.waruna_crm_record_consent($1,'opted_in','Synthetic consent evidence')",[lead.id]);
+  const assign = (id,provider,ad) => scalar("public.waruna_crm_assign_conversation($1,$2,'120002',array[$3])",[id,provider,ad]);
+  assert.equal(await assign(lead.id,anchor.provider_id,"120003"),false);
+  assert.equal(await assign(lead.id,anchor.provider_id,"120001"),true);
+  const assignment = await scalar("(select id from public.waruna_crm_conversation_assignments where lead_id=$1)",[lead.id]);
+  // Equal wall-clock timestamps must still preserve an opt-out as the latest decision.
+  await db.query("select public.waruna_crm_record_consent($1,'opted_out','Synthetic same-time opt-out')",[lead.id]);
+  await db.exec("reset role");
+  await db.query("update public.waruna_crm_consents set recorded_at=now() where contact_id=$1",[contact.id]);
+  await db.exec("set role authenticated");
+  assert.equal(await scalar("public.waruna_crm_campaign_count(6::smallint)"),0);
+  await db.query("select public.waruna_crm_record_consent($1,'opted_in','Synthetic consent re-confirmed')",[lead.id]);
+  const sharedJob = "9d62f26f-b245-4d74-80a9-80b36d993fb0";
+  const wrongJob = "f47df81a-e0cb-46cb-b5dc-addc730a78cc";
+  assert.equal(await scalar("public.waruna_crm_enqueue($1,$2,'text','{\"body\":\"Synthetic\"}')",[sharedJob,lead.id]),true);
+  assert.equal(await scalar("public.waruna_crm_enqueue($1,$2,'text','{\"body\":\"Wrong grade lead\"}')",[wrongJob,physical.id]),true);
+  await db.exec("reset role; set role service_role");
+  await scalar("public.waruna_crm_claim($1)",[sharedJob]);
+  await scalar("public.waruna_crm_claim($1)",[wrongJob]);
+  assert.equal(await scalar("public.waruna_crm_shared_reply_allowed($1,'120002',array['120001'])",[sharedJob]),true);
+  assert.equal(await scalar("public.waruna_crm_shared_reply_allowed($1,'120002',array['120001'])",[wrongJob]),false);
+  await db.query("select public.waruna_crm_finish($1,'accepted','wamid.shared_out',null)",[sharedJob]);
+  const lookup = async (phoneId,context) => (await db.query(
+    "select * from public.waruna_crm_quoted_assignments($1,array['120001'],array[$2])",[phoneId,context],
+  )).rows;
+  assert.equal((await lookup("120002","wamid.shared_out"))[0].phone,contact.phone);
+  assert.equal((await lookup("120992","wamid.shared_out")).length,0);
+  assert.equal((await lookup("120002","wamid.unrelated")).length,0);
+  const quote = { ...messages[0],provider_id:"wamid.quoted",sent_at:new Date().toISOString(),
+    assignment_id:assignment,context_id:"wamid.shared_out" };
+  const quoted = (items) => scalar("public.waruna_crm_capture_quoted_messages('120002',array['120001'],$1)",[JSON.stringify(items)]);
+  assert.deepEqual(await quoted([{ ...quote,phone:"+94770099999" }]),[]);
+  assert.deepEqual(await quoted([quote]),[quote.provider_id]);
+  assert.equal((await lookup("120002","wamid.quoted"))[0].assignment_id,assignment);
+  await db.exec("reset role; set role authenticated");
+  assert.equal(await scalar("public.waruna_crm_revoke_conversation($1)",[assignment]),true);
+  await db.exec("reset role; set role service_role");
+  assert.equal((await lookup("120002","wamid.shared_out")).length,0);
+  assert.deepEqual(await quoted([{ ...quote,provider_id:"wamid.after_revoke" }]),[]);
+  await db.exec("reset role; set role authenticated");
+  const registrationImport = [
+    { phone:"+94770000991",grade:11,class_type:"online",display_name:"Imported guardian" },
+    { phone:"+94770000991",grade:11,class_type:"online",display_name:"Duplicate guardian" },
+    { phone:"+94770000991",grade:10,class_type:"online",display_name:"Same household" },
+  ];
+  assert.equal(await scalar("public.waruna_crm_import_contacts($1)",[JSON.stringify(registrationImport)]),2);
+  assert.equal(await scalar("public.waruna_crm_campaign_count(11::smallint)"),0);
+  const imported = await scalar("(select l.id from public.waruna_crm_leads l join public.waruna_crm_contacts c on c.id=l.contact_id where c.phone='+94770000991' and l.grade=11)");
+  await scalar("public.waruna_crm_record_consent($1,'opted_in','Synthetic Waruna registration opt-in')",[imported]);
+  assert.equal(await scalar("public.waruna_crm_campaign_count(11::smallint)"),1);
+  await scalar("public.waruna_crm_record_consent($1,'opted_out','Synthetic opt-out')",[imported]);
+  assert.equal(await scalar("public.waruna_crm_campaign_count(11::smallint)"),0);
+  await db.exec("reset role");
   const backup = await db.dumpDataDir("none");
   const restored = new PGlite({ loadDataDir: backup });
   try {
     assert.equal((await restored.query("select count(*)::int as count from public.online_class_registrations")).rows[0].count,1);
     assert.equal((await restored.query("select count(*)::int as count from public.waruna_registrations")).rows[0].count,1);
-    assert.equal((await restored.query("select count(*)::int as count from public.waruna_crm_outbox")).rows[0].count,2);
+    assert.equal((await restored.query("select count(*)::int as count from public.waruna_crm_outbox")).rows[0].count,4);
     await restored.exec("set role anon");
     await assert.rejects(restored.query("select * from public.waruna_crm_outbox"),{ code:"42501" });
   } finally {

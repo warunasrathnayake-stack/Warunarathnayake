@@ -19,15 +19,33 @@ export async function POST(request) {
   const messages = inboundMessages(payload,config);
   const { statuses,media } = deliveryEvents(payload,config);
   const ids = new Set(messages.map((message) => message.provider_id));
-  const attached = media.filter((item) => ids.has(item.provider_id));
-  const unresolved = config.warunaAdIds
-    ? inboundMessages(payload,{ ...config,warunaAdIds:null,identifiersOnly:true }).filter((message) => !ids.has(message.provider_id))
+  const ambiguous = config.warunaAdIds
+    ? inboundMessages(payload,{ ...config,warunaAdIds:null,identifiersOnly:true,includeQuote:true })
+      .filter((message) => !ids.has(message.provider_id))
     : [];
-  if (!messages.length && !statuses.length && !unresolved.length) return new Response(null,{ status:200 });
+  if (!messages.length && !statuses.length && !ambiguous.length) return new Response(null,{ status:200 });
   const db = getSupabase();
   if (!db) return new Response(null,{ status:503 });
   let error;
   if (messages.length) ({ error } = await db.rpc("capture_waruna_whatsapp_messages",{ p_messages:messages }));
+  const contexts = [...new Set(ambiguous.map((message) => message.context_id).filter(Boolean))];
+  const proof = { p_phone_id:config.phoneNumberId,p_ads:[...(config.warunaAdIds ?? [])] };
+  if (!error && contexts.length) {
+    const routes = await db.rpc("waruna_crm_quoted_assignments",{ ...proof,p_contexts:contexts });
+    error = routes.error;
+    if (!error && routes.data?.length) {
+      const quotedRoutes = new Map(routes.data.map((route) => [route.context_id,route]));
+      const quoted = inboundMessages(payload,{ ...config,warunaAdIds:null,quotedRoutes })
+        .filter((message) => !ids.has(message.provider_id));
+      if (quoted.length) {
+        const accepted = await db.rpc("waruna_crm_capture_quoted_messages",{ ...proof,p_messages:quoted });
+        error = accepted.error;
+        for (const id of accepted.data ?? []) ids.add(id);
+      }
+    }
+  }
+  const unresolved = ambiguous.filter((message) => !ids.has(message.provider_id));
+  const attached = media.filter((item) => ids.has(item.provider_id));
   const attribution = messages.filter((m) => m.referral_type==="ad" && (config.warunaAdIds || m.ctwa_clid)).map((m) => ({
     provider_id:m.provider_id,ctwa_clid:m.ctwa_clid,phone_number_id:config.phoneNumberId,
   }));
