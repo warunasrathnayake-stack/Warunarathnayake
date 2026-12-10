@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getOnlineOffice } from "../../../../../lib/online-office";
-import { crmEnabled, whatsappConfig } from "../../../../../lib/whatsapp-config";
+import { ceyteqTestPhone, ceyteqTestProfile, crmEnabled, whatsappConfig } from "../../../../../lib/whatsapp-config";
 import { businessPhone, cloudConfig, diagnostics } from "../../../../../lib/whatsapp-cloud.mjs";
 import { checkConnection } from "../messaging-actions";
 import ClassesNav from "../../classes-nav";
@@ -15,6 +15,7 @@ export default async function WhatsAppSettings({ searchParams }) {
   const office = await getOnlineOffice();
   if (!office) redirect("/admin");
   const config = cloudConfig();
+  const temporary = ceyteqTestProfile();
   const callback = whatsappConfig();
   const { check } = await searchParams;
   const [incoming, outgoing, status, testLead, lastSuccess] = await Promise.all([
@@ -32,6 +33,7 @@ export default async function WhatsAppSettings({ searchParams }) {
     <h2>Connect WhatsApp Business</h2>
     <section className="card">
       <dl>
+        {temporary && <><dt>CEYTEQ test sender</dt><dd>{ceyteqTestPhone}</dd></>}
         <dt>Waruna production number</dt><dd>{businessPhone}</dd>
         <dt>Meta returned number</dt><dd>{status?.phone.phone ?? "Unverified"}</dd>
         <dt>Display name</dt><dd>{status?.phone.verifiedName ?? "Unverified"}</dd>
@@ -39,6 +41,10 @@ export default async function WhatsAppSettings({ searchParams }) {
         <dt>Business verification</dt><dd>{status?.portfolioVerification ?? "Unverified"}</dd>
         <dt>Number verification</dt><dd>{verified ? "Verified and attached to the configured WABA" : "Unverified for this deployment"}</dd>
         <dt>Graph API access</dt><dd>{status?.phone.reachable ? "Verified at " + showDate(new Date()) : "Unverified"}</dd>
+        <dt>Configured WABA ID</dt><dd>{status?.linked ? config.accountId : "Unverified"}</dd>
+        <dt>Configured Phone Number ID</dt><dd>{status?.phone.matches ? config.phoneId : "Unverified"}</dd>
+        <dt>Token management permission</dt><dd>{status?.permissions?.whatsapp_business_management ?? "Unverified"}</dd>
+        <dt>Token messaging permission</dt><dd>{status?.permissions?.whatsapp_business_messaging ?? "Unverified"}</dd>
         <dt>App subscription</dt><dd>{status?.subscribed === true ? "App found on WABA" : status?.subscribed === false ? "Configured app absent from WABA subscriptions" : "Unverified"}</dd>
         <dt>Webhook settings</dt><dd>{callback.appSecret && callback.verifyToken ? "Credentials present" : "Credentials pending"}</dd>
         <dt>Last successful saved connection check</dt><dd>{lastSuccess.error ? "Unavailable" : showDate(lastSuccess.data?.checked_at)}</dd>
@@ -57,7 +63,7 @@ export default async function WhatsAppSettings({ searchParams }) {
     </section>
     {(!verified || status?.subscribed !== true) && <section className="card">
       <h3>Owner action required</h3>
-      <p>Open the Waruna portfolio in WhatsApp Manager. Find the number under Phone numbers, then check the app and its number ID under API Setup. Use the option to connect an existing WhatsApp Business app only if Meta offers it.</p>
+      <p>Open the {temporary ? "CEYTEQ" : "Waruna"} portfolio in WhatsApp Manager. Find the number under Phone numbers, then check the app and its number ID under API Setup. Use the option to connect an existing WhatsApp Business app only if Meta offers it.</p>
       <p><a href="https://business.facebook.com/wa/manage/" target="_blank" rel="noreferrer">WhatsApp Manager</a> · <a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta Apps</a></p>
     </section>}
   </section>;

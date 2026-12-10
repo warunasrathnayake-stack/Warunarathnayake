@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getOnlineOffice } from "../../../../../lib/online-office";
-import { crmEnabled } from "../../../../../lib/whatsapp-config";
+import { ceyteqTestProfile, crmEnabled } from "../../../../../lib/whatsapp-config";
 import ClassesNav from "../../classes-nav";
 import ImportForm from "./import-form";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "Import WhatsApp contacts", robots: { index: false, follow: false } };
 
 export default async function CrmImport() {
-  if (!crmEnabled()) notFound();
+  if (ceyteqTestProfile() || !crmEnabled()) notFound();
   const client = await getOnlineOffice();
   if (!client) redirect("/admin");
   const { data: history, error } = await client.from("waruna_crm_imports")

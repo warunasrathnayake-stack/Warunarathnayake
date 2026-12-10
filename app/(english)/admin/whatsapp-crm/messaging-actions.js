@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { getOnlineOffice, configuredInvites } from "../../../../lib/online-office";
 import { getSupabase } from "../../../../lib/supabase-server";
-import { crmEnabled } from "../../../../lib/whatsapp-config";
+import { ceyteqTestProfile, crmEnabled } from "../../../../lib/whatsapp-config";
 import { approvedTemplates, cloudConfig, diagnostics, dispatchOne, graph, senderStatus } from "../../../../lib/whatsapp-cloud.mjs";
 import { validInvite, validRegistrationCode } from "../../../../lib/online-classes.mjs";
 
@@ -122,6 +122,7 @@ export async function flagTest(form) {
 
 export async function enqueueCampaign(form) {
   const client = await office();
+  if (ceyteqTestProfile()) redirect(base);
   const config = cloudConfig();
   const grade = Number(form.get("grade"));
   const count = Number(form.get("count"));

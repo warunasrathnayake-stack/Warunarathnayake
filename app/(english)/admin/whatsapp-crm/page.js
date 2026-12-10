@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getOnlineOffice } from "../../../../lib/online-office";
-import { crmEnabled, whatsappConfig } from "../../../../lib/whatsapp-config";
+import { ceyteqTestPhone, ceyteqTestProfile, crmEnabled, whatsappConfig } from "../../../../lib/whatsapp-config";
 import { classTypes, leadStatuses } from "../../../../lib/crm-contacts.mjs";
 import { testConnection } from "./actions";
 import LiveUpdates from "./live-updates";
@@ -44,6 +44,7 @@ export default async function WhatsAppCrm({ searchParams }) {
   ]);
   const timestamp = new Intl.DateTimeFormat("en-LK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Colombo" });
   const config = whatsappConfig();
+  const temporary = ceyteqTestProfile();
   const configured = !!(config.accountId && config.phoneNumberId && config.appSecret && config.verifyToken);
   const pageLink = (number) => path + "?" + new URLSearchParams({
     grade: selectedGrade || "", type: selectedType, status: selectedStatus, ends: lastFour, page: number,
@@ -55,7 +56,7 @@ export default async function WhatsAppCrm({ searchParams }) {
     <LiveUpdates />
     <section className="card">
       <h3>Connect WhatsApp Business</h3>
-      <p>+94 75 092 0250</p>
+      <p>{temporary ? "CEYTEQ test sender · " + ceyteqTestPhone : "+94 75 092 0250"}</p>
       <p>{configured ? "Webhook credentials configured." : "Webhook credentials pending."}</p>
       <form action={testConnection}><button className="button">Test Meta access</button></form>
       {typeof meta === "string" && Object.hasOwn(connectionResults, meta) && <p role="status">{connectionResults[meta]}</p>}
@@ -65,7 +66,7 @@ export default async function WhatsAppCrm({ searchParams }) {
     </section>
     <section className="card">
       <h3>Leads and conversations</h3>
-      <div className="admin-pages"><Link href={path + "/import"}>Import contacts</Link><Link href={path + "/reports"}>Reports</Link><Link href={path + "/campaigns"}>Campaigns</Link><Link href={path + "/settings"}>Settings</Link><a href="/api/whatsapp/export">Export CSV</a></div>
+      <div className="admin-pages">{!temporary && <Link href={path + "/import"}>Import contacts</Link>}<Link href={path + "/reports"}>Reports</Link>{!temporary && <Link href={path + "/campaigns"}>Campaigns</Link>}<Link href={path + "/settings"}>Settings</Link><a href="/api/whatsapp/export">Export CSV</a></div>
       {contacts.error ? <p role="alert">Contact count could not be loaded.</p> : <p>{contacts.count} unique contacts</p>}
       <form action={path} className="lead-form">
         <div className="form-row">

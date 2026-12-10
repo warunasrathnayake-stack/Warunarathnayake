@@ -1,11 +1,11 @@
 import { getSupabase } from "../../../../lib/supabase-server";
-import { crmEnabled } from "../../../../lib/whatsapp-config";
+import { ceyteqTestProfile, crmEnabled } from "../../../../lib/whatsapp-config";
 import { cloudConfig, dispatchOne } from "../../../../lib/whatsapp-cloud.mjs";
 import { sameSecret } from "../../../../lib/whatsapp-crm.mjs";
 
 export const runtime = "nodejs";
 export async function POST(request) {
-  if (!crmEnabled() || !process.env.CRON_SECRET) return new Response(null, { status: 404 });
+  if (ceyteqTestProfile() || !crmEnabled() || !process.env.CRON_SECRET) return new Response(null, { status: 404 });
   if (!sameSecret("Bearer " + process.env.CRON_SECRET, request.headers.get("authorization"))) {
     return new Response(null, { status: 403 });
   }

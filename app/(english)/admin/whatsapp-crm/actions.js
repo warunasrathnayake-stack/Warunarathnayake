@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getOnlineOffice } from "../../../../lib/online-office";
-import { crmEnabled } from "../../../../lib/whatsapp-config";
+import { ceyteqTestProfile, crmEnabled } from "../../../../lib/whatsapp-config";
 import { classTypes, contactImportRow, importLimit, leadStatuses } from "../../../../lib/crm-contacts.mjs";
 
 const base = "/admin/whatsapp-crm";
@@ -82,6 +82,7 @@ export async function recordConsent(formData) {
 }
 
 export async function importContacts(rows) {
+  if (ceyteqTestProfile()) return { error: "Imports are disabled in the CEYTEQ test environment." };
   const client = crmEnabled() ? await getOnlineOffice() : null;
   if (!client) return { error: "Sign in to the office to import contacts." };
   if (!Array.isArray(rows) || rows.length < 1 || rows.length > importLimit) return { error: "Invalid number of rows." };
@@ -97,6 +98,7 @@ export async function importContacts(rows) {
 }
 
 export async function testConnection() {
+  if (ceyteqTestProfile()) redirect(base + "/settings");
   const client = crmEnabled() ? await getOnlineOffice() : null;
   if (!client) redirect("/admin");
   const { WHATSAPP_PHONE_NUMBER_ID: numberId, WHATSAPP_ACCESS_TOKEN: token, META_GRAPH_API_VERSION: apiVersion = "v27.0" } = process.env;

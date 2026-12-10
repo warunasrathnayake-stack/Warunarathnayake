@@ -75,3 +75,66 @@ test("delivery and media webhooks must match both configured account and sender"
     media:[{ provider_id:"wamid.image",media_id:"100023" }],
   });
 });
+
+const temporaryEnv = {
+  VERCEL_ENV:"preview", WHATSAPP_RUNTIME_PROFILE:"ceyteq_test", WHATSAPP_CRM_ENABLED:"true",
+  SUPABASE_URL:"https://isolated-fixture.supabase.co", WHATSAPP_PREVIEW_DATABASE_HOST:"isolated-fixture.supabase.co",
+  WHATSAPP_CEYTEQ_WABA_ID:"300010", WHATSAPP_CEYTEQ_PHONE_NUMBER_ID:"300020",
+  WHATSAPP_CEYTEQ_ACCESS_TOKEN:"synthetic-test-only", WHATSAPP_CEYTEQ_SEND_ENABLED:"true",
+  WHATSAPP_CEYTEQ_TEST_RECIPIENT:"+94770000333", WHATSAPP_CEYTEQ_APP_SECRET:"synthetic-app-secret",
+  WHATSAPP_PHONE_NUMBER_ID:"400020", WHATSAPP_BUSINESS_ACCOUNT_ID:"400010", WHATSAPP_ACCESS_TOKEN:"synthetic-waruna",
+};
+
+test("temporary sender rejects production, Waruna database and missing allowlist", async () => {
+  const { crmEnabled, whatsappConfig } = await import("../lib/whatsapp-config.js");
+  assert.equal(crmEnabled(temporaryEnv),true);
+  assert.equal(cloudConfig(temporaryEnv).sender,"+94768607143");
+  assert.equal(cloudConfig(temporaryEnv).phoneId,"300020");
+  assert.equal(cloudConfig(temporaryEnv).token,"synthetic-test-only");
+  assert.equal(whatsappConfig(temporaryEnv).appSecret,"synthetic-app-secret");
+  for (const override of [
+    { VERCEL_ENV:"production" }, { WHATSAPP_CEYTEQ_TEST_RECIPIENT:"" }, { WHATSAPP_CEYTEQ_TEST_RECIPIENT:"+94768607143" },
+    { SUPABASE_URL:"https://ftuuejtwsnuqfhanhxpu.supabase.co",WHATSAPP_PREVIEW_DATABASE_HOST:"ftuuejtwsnuqfhanhxpu.supabase.co" },
+    { SUPABASE_URL:"https://other.supabase.co" },
+  ]) {
+    assert.equal(crmEnabled({ ...temporaryEnv,...override }),false);
+    assert.equal(cloudConfig({ ...temporaryEnv,...override }),null);
+  }
+  const prod = cloudConfig({ ...temporaryEnv,VERCEL_ENV:"production",WHATSAPP_RUNTIME_PROFILE:"waruna",WHATSAPP_TEST_SENDER:"+94768607143" });
+  assert.equal(prod.phoneId,"400020");
+  assert.equal(prod.sender,"+94750920250");
+});
+
+test("a signed CEYTEQ batch cannot store another customer's message, media or receipt", async () => {
+  const { inboundMessages } = await import("../lib/whatsapp-crm.mjs");
+  const { whatsappConfig } = await import("../lib/whatsapp-config.js");
+  const config = whatsappConfig(temporaryEnv);
+  const customers = ["94770000333","94770000444"];
+  const message = (phone,i) => ({ id:"wamid.photo"+i, from:phone, type:"image",timestamp:"1796880000",image:{ id:"10002"+i } });
+  const receipt = (phone,i) => ({ id:"wamid.receipt"+i, recipient_id:phone, status:"delivered" });
+  const batch = { object:"whatsapp_business_account",entry:[{ id:config.accountId,changes:[{ field:"messages",
+    value:{ metadata:{ phone_number_id:config.phoneNumberId }, messages:customers.map(message),statuses:customers.map(receipt) },
+  }] }] };
+  assert.deepEqual(inboundMessages(batch,config).map((item) => item.phone),["+94770000333"]);
+  const { statuses,media } = deliveryEvents(batch,config);
+  assert.deepEqual(statuses.map((item) => item.provider_id),["wamid.receipt0"]);
+  assert.deepEqual(media.map((item) => item.provider_id),["wamid.photo0"]);
+});
+
+test("CEYTEQ dispatch requires an explicit reply, correct WABA and allowlisted test contact",async () => {
+  const cfg = cloudConfig(temporaryEnv);
+  const test = fixture();
+  let sent = 0;
+  const provider = async (url) => {
+    if (url.includes("?fields=id,display")) return json({ id:cfg.phoneId,display_phone_number:cfg.sender,code_verification_status:"VERIFIED" });
+    if (url.includes("/phone_numbers")) return json({ data:[{ id:cfg.phoneId }] });
+    sent += 1;
+    return json({ messages:[{ id:"wamid.ceyteq" }] });
+  };
+  assert.equal(await dispatchOne(test.db,cfg,provider),"disabled");
+  assert.equal(await dispatchOne(test.db,cfg,provider,row.id),"accepted");
+  for (const item of [{ ...row,phone:"+94770000111" },{ ...row,campaign:true },{ ...row,kind:"template",payload:{ name:"registration",language:"si" } }]) {
+    assert.equal(await dispatchOne(fixture(item).db,cfg,provider,row.id),"failed");
+  }
+  assert.equal(sent,1);
+});
