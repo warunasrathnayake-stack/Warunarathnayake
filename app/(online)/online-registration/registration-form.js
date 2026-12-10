@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { classLabel, grades, onlineClasses, registrationFields, timetableLabel, validateRegistration } from "../../../lib/online-classes.mjs";
+import { classLabel, grades, onlineClasses, registrationFields, timetableLabel, validRegistrationCode, validateRegistration } from "../../../lib/online-classes.mjs";
 import { downloadClassCalendar } from "../../../lib/online-calendar.mjs";
 import styles from "./registration.module.css";
 
@@ -19,6 +19,7 @@ export default function OnlineRegistration({ calendars, enabled }) {
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const [success, setSuccess] = useState(null);
+  const [copyError, setCopyError] = useState(false);
   const submission = useRef({ key: null, id: null });
   const busy = useRef(false);
   const successHeading = useRef(null);
@@ -40,9 +41,6 @@ export default function OnlineRegistration({ calendars, enabled }) {
     const key = JSON.stringify({ grade, group, ...result.values });
     if (submission.current.key !== key) submission.current = { key, id: crypto.randomUUID() };
 
-    // Reserve a tab within the user gesture. Navigate it only after the server confirms insertion.
-    const invitationTab = window.open("about:blank", "_blank");
-    if (invitationTab) invitationTab.opener = null;
     busy.current = true;
     setPending(true);
     try {
@@ -52,22 +50,30 @@ export default function OnlineRegistration({ calendars, enabled }) {
         body: JSON.stringify({ ...input, requestId: submission.current.id }),
       });
       const data = await response.json();
-      if (!response.ok || !data.invite || !data.id) {
-        invitationTab?.close();
+      if (!response.ok || !data.invite || !validRegistrationCode(data.registrationCode)) {
         setErrors(data.errors ?? {});
         setMessage(messages[data.code] ?? messages.unavailable);
         return;
       }
-      setSuccess({ ...data, grade, group });
+      setSuccess({ ...data, studentName: result.values.student_name });
       requestAnimationFrame(() => successHeading.current?.focus());
-      if (invitationTab && !invitationTab.closed) invitationTab.location.replace(data.invite);
     } catch {
-      invitationTab?.close();
       setMessage(messages.unavailable);
     } finally {
       busy.current = false;
       setPending(false);
     }
+  }
+
+  async function copyCodeAndOpenGroup() {
+    setCopyError(false);
+    try {
+      await navigator.clipboard.writeText(success.registrationCode);
+    } catch {
+      setCopyError(true);
+      return;
+    }
+    window.location.assign(success.invite);
   }
 
   function chooseGrade(value) {
@@ -118,9 +124,17 @@ export default function OnlineRegistration({ calendars, enabled }) {
           <section className={styles.panel}>
             <h2 ref={successHeading} tabIndex={-1}>ලියාපදිංචිය සාර්ථකයි</h2>
             <p>{classLabel(slot)} · {timetableLabel(slot)}</p>
-            <p>ලියාපදිංචි අංකය <strong className={styles.reference}>{success.id}</strong></p>
-            <p>WhatsApp සමූහය විවෘත වී නැත්නම් පහත බොත්තම භාවිත කරන්න. සමූහයට එක් වීමට WhatsApp හි ඉල්ලීම සම්පූර්ණ කරන්න.</p>
-            <a className="button" href={success.invite} target="_blank" rel="noopener noreferrer">WhatsApp සමූහයට එක්වන්න</a>
+            <div className={styles.registrationCode}>
+              <label htmlFor="registration-code">ලියාපදිංචි අංකය / Registration Code</label>
+              <input id="registration-code" value={success.registrationCode} readOnly onFocus={(event) => event.target.select()} />
+              <p>WhatsApp සමූහයට එක් වන විට ශිෂ්‍යයාගේ නමට ඉදිරියෙන් මේ කේතය යොදන්න.</p>
+              <p className={styles.reference}><strong>{success.registrationCode} {success.studentName}</strong></p>
+              <div className={styles.codeActions}>
+                <button type="button" className="button" onClick={copyCodeAndOpenGroup}>කේතය Copy කර WhatsApp වෙත යන්න</button>
+                <a className={styles.secondary} href={success.invite} target="_blank" rel="noopener noreferrer">WhatsApp සමූහය විවෘත කරන්න</a>
+              </div>
+              {copyError && <p className={styles.error} role="alert">කේතය තෝරා Copy කරලා, WhatsApp සමූහය විවෘත කරන්න.</p>}
+            </div>
             <PrivacyNumbers />
             <CalendarActions slot={slot} calendars={calendars} />
           </section>
