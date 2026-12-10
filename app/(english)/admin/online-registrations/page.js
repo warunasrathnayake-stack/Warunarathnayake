@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { grades, onlineClasses, registrationStatuses, timetableLabel, validInvite } from "../../../../lib/online-classes.mjs";
-import { configuredInvites, getOnlineOffice, onlineFilters, onlineQueryParams, onlineRegistrationEnabled, queryOnlineRegistrations } from "../../../../lib/online-office";
+import { configuredInvites, getOnlineOffice, onlineFilters, onlineQueryParams, onlineRegistrationEnabled, paymentLabels, queryOnlineRegistrations } from "../../../../lib/online-office";
 import { updateOnlineInvite, updateOnlineStatus } from "./actions";
+import ClassesNav from "../classes-nav";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Online Class Registrations", robots: { index: false, follow: false } };
@@ -20,8 +21,8 @@ const notices = {
 export default async function OnlineOfficePage({ searchParams }) {
   if (!onlineRegistrationEnabled()) {
     return <section className="container admin-wrap">
-      <Link href="/admin">← Office dashboard</Link>
-      <h1>Online Class Registrations</h1>
+      <ClassesNav active="online" />
+      <h2>Online Classes</h2>
       <p role="status">Online registration data is unavailable in this environment.</p>
     </section>;
   }
@@ -46,8 +47,8 @@ export default async function OnlineOfficePage({ searchParams }) {
 
   return (
     <section className="container admin-wrap">
-      <Link href="/admin">← Physical class registrations</Link>
-      <h1>Online Class Registrations</h1>
+      <ClassesNav active="online" />
+      <h2>Online Classes</h2>
       {typeof params.notice === "string" && Object.hasOwn(notices, params.notice) && <p role="status">{notices[params.notice]}</p>}
       <section className="card">
         <h2>2027 campaign totals</h2>
@@ -79,6 +80,12 @@ export default async function OnlineOfficePage({ searchParams }) {
               <option value="">All statuses</option>
               {registrationStatuses.map((status) => <option key={status}>{status}</option>)}
             </select></label>
+            <label>Payment status <select name="payment" defaultValue={filters.payment ?? ""}>
+              <option value="">All payment statuses</option>
+              {Object.entries(paymentLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select></label>
+            <label>Received from <input name="from" type="date" defaultValue={filters.from} /></label>
+            <label>Received to <input name="to" type="date" defaultValue={filters.to} /></label>
           </div>
           <div className="admin-pages">
             <button className="button">Apply filters</button>
@@ -92,20 +99,20 @@ export default async function OnlineOfficePage({ searchParams }) {
         ) : (
           <div className="admin-columns">
             <table>
-              <thead><tr>{["Received (Sri Lanka)", "Class", "Student", "Area / school", "Guardian", "Consent", "Status", "Registration code"].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+              <thead><tr>{["Received (Sri Lanka)", "Class", "Student", "Area / school", "Guardian", "Consent", "Registration status", "Payment status", "Registration code"].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
               <tbody>{records.data.map((row) => <tr key={row.id}>
                 <td>{dateFormat.format(new Date(row.created_at))}</td>
                 <td>Grade {row.grade}{row.class_group && <><br />Group {row.class_group}</>}</td>
                 <td>{row.student_name}{row.student_phone && <><br />{row.student_phone}</>}</td>
-                <td>{row.address}<br />{row.school}</td>
-                <td>{row.guardian_name}<br />{row.guardian_phone}{row.secondary_phone && <><br />{row.secondary_phone}</>}</td>
+                <td>City: {row.address}<br />School: {row.school}</td>
+                <td>{row.guardian_name}<br />WhatsApp: <a href={"tel:" + row.guardian_phone}>{row.guardian_phone}</a>
+                  {row.secondary_phone && <><br />Secondary: <a href={"tel:" + row.secondary_phone}>{row.secondary_phone}</a></>}
+                </td>
                 <td>{row.guardian_consent ? "Received" : "Pending"}</td>
-                <td><form action={updateOnlineStatus}>
-                  <input name="id" type="hidden" value={row.id} />
-                  <select name="status" aria-label={"Registration status for " + row.student_name} defaultValue={row.status}>
-                    {registrationStatuses.map((status) => <option key={status}>{status}</option>)}
-                  </select> <button type="submit">Save</button>
-                </form></td>
+                <td><StatusControl row={row} filters={filters} field="status" label="Registration status"
+                  options={registrationStatuses.map((value) => [value, value])} /></td>
+                <td><StatusControl row={row} filters={filters} field="payment_status" label="Payment status"
+                  options={Object.entries(paymentLabels)} /></td>
                 <td>{row.registration_code}</td>
               </tr>)}</tbody>
             </table>
@@ -137,5 +144,20 @@ export default async function OnlineOfficePage({ searchParams }) {
         )}
       </section>
     </section>
+  );
+}
+
+
+function StatusControl({ row, filters, field, label, options }) {
+  return (
+    <form action={updateOnlineStatus} className="admin-status-control">
+      <input name="id" type="hidden" value={row.id} />
+      {Object.entries(filters).map(([key, value]) =>
+        <input key={key} name={"filter_" + key} type="hidden" value={value ?? ""} />)}
+      <select name={field} aria-label={label + " for " + row.student_name} defaultValue={row[field]}>
+        {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+      </select>
+      <button type="submit">Save</button>
+    </form>
   );
 }

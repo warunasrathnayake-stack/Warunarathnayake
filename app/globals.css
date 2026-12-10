@@ -111,3 +111,10 @@ h1,h2,h3{line-height:1.25}
 .registration-promo img{width:100%;height:auto}
 .office-setup .actions{margin-top:8px}
 .office-setup .lead-form{margin-top:12px}
+
+.admin-classes-header { margin-bottom: 20px; }
+.admin-class-tabs { display: flex; gap: 8px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+.admin-class-tabs a { color: var(--green); border: 1px solid var(--line); padding: 9px 14px; border-radius: 8px; font-weight: 700; text-decoration: none; }
+.admin-class-tabs a[aria-current="page"] { color: white; background: var(--green); border-color: var(--green); }
+.admin-class-filters { margin-block: 12px 16px; }
+.admin-status-control { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
