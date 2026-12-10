@@ -16,6 +16,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { title: "WhatsApp enquiry", robots: { index: false, follow: false } };
 const pageSize = 30;
 const sendNotices = {
+  deferred: "Meta rate-limited this send. The queued message can retry after the cooldown where the worker is enabled.",
   assigned: "Conversation assigned for seven days. Only linked WhatsApp replies can enter this conversation.",
   "assignment-invalid": "Assignment could not be verified. Classify the lead and select a current approved Waruna enquiry.",
   "assignment-revoked": "Conversation assignment revoked.",
@@ -200,8 +201,8 @@ export default async function LeadPage({ params, searchParams }) {
       {config?.sending && (!shared || assignments?.data?.lead_id === lead.id) ? <form action={compose} className="lead-form">
         <input type="hidden" name="lead" value={lead.id} />
         <input type="hidden" name="request" value={randomUUID()} />
-        <label>Message or attachment caption <textarea name="body" rows={4} maxLength={4096} /></label>
-        <label>Image or PDF up to 768 KB <input type="file" name="media" accept="image/jpeg,image/png,application/pdf" /></label>
+        <label>Message or caption <textarea name="body" rows={4} maxLength={4096} /></label>
+        <label>Attach image (JPEG/PNG) or PDF up to 768 KB <input type="file" name="media" accept="image/jpeg,image/png,application/pdf" /></label>
         {!!templates?.length && <label>Approved template <select name="template" defaultValue="">
           <option value="">No template</option>
           {templates.map((template) => <option key={template.id} value={template.id}>{template.name} · {template.language}</option>)}

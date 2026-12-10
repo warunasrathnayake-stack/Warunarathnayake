@@ -4,7 +4,8 @@ import { redirect } from "next/navigation";
 import { getOnlineOffice, configuredInvites } from "../../../../lib/online-office";
 import { getSupabase } from "../../../../lib/supabase-server";
 import { ceyteqTestProfile, crmEnabled, sharedWarunaProfile } from "../../../../lib/whatsapp-config";
-import { approvedTemplates, cloudConfig, diagnostics, dispatchOne, graph, registrationTemplates, senderStatus } from "../../../../lib/whatsapp-cloud.mjs";
+import { approvedTemplates, cloudConfig, diagnostics, dispatchOne, registrationTemplates, requiresTemplateImage, senderStatus, templateDigest } from "../../../../lib/whatsapp-cloud.mjs";
+import { mediaKind, uploadMedia } from "../../../../lib/whatsapp-image.mjs";
 import { validInvite, validRegistrationCode } from "../../../../lib/online-classes.mjs";
 
 const base = "/admin/whatsapp-crm";
@@ -34,14 +35,6 @@ async function sendQueued(id, config) {
   return db ? dispatchOne(db, config, undefined, id) : "database-error";
 }
 
-function fileKind(type, bytes) {
-  const text = new TextDecoder().decode(bytes.subarray(0, 5));
-  if (type === "application/pdf" && text === "%PDF-") return "document";
-  if (type === "image/jpeg" && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return "image";
-  if (type === "image/png" && bytes[0] === 137 && text.slice(1,4) === "PNG" && bytes[4] === 13) return "image";
-  return null;
-}
-
 export async function compose(form) {
   const client = await office();
   const lead = await checkedLead(client, form);
@@ -61,18 +54,15 @@ export async function compose(form) {
     kind = "template";
     payload = { name: picked.name, language: picked.language };
   } else if (file instanceof File && file.size) {
-    if (!lead.contact.last_inbound_at || Date.now() - Date.parse(lead.contact.last_inbound_at) >= 86400000 ||
-        file.size > 768 * 1024 || body.length > 1024) resultPath(lead, "invalid");
-    kind = fileKind(file.type, new Uint8Array(await file.slice(0, 8).arrayBuffer()));
-    if (!kind) resultPath(lead, "invalid");
+    const lastInbound = Date.parse(lead.contact.last_inbound_at);
+    if (!Number.isFinite(lastInbound) || Date.now()-lastInbound >= 86400000 || body.length > 1024) resultPath(lead,"invalid");
+    kind = await mediaKind(file);
+    if (!kind) resultPath(lead,"invalid");
     const sender = await senderStatus(config);
-    if (!sender.matches || !sender.verified) resultPath(lead, "sender-unverified");
-    const upload = new FormData();
-    upload.append("messaging_product", "whatsapp");
-    upload.append("file", file, file.name.replace(/[^a-z0-9._-]/gi, "_").slice(0,120) || "attachment");
-    const response = await graph(config, config.phoneId + "/media", { method: "POST", body: upload });
-    if (!response.ok || !/^\d{5,30}$/.test(response.data?.id ?? "")) resultPath(lead, "upload-failed");
-    payload = { id: response.data.id, filename: "attachment.pdf", caption: body };
+    if (!sender.matches || !sender.verified) resultPath(lead,"sender-unverified");
+    const mediaId = await uploadMedia(config,file);
+    if (!mediaId) resultPath(lead,"upload-failed");
+    payload = { id:mediaId,filename:"attachment.pdf",caption:body };
   } else if (!body || body.length > 4096) {
     resultPath(lead, "invalid");
   }
@@ -81,7 +71,7 @@ export async function compose(form) {
 
 async function enqueueAndSend(client, lead, config, id, kind, payload) {
   const { data, error } = await client.rpc("waruna_crm_enqueue", {
-    p_id: id, p_lead: lead.id, p_kind: kind, p_payload: payload,
+    p_id: id, p_lead: lead.id, p_kind: kind, p_payload: { ...payload,sender_phone_id:config?.phoneId },
   });
   if (error) resultPath(lead, "database-error");
   if (!data) resultPath(lead, "consent-or-window");
@@ -125,17 +115,31 @@ export async function enqueueCampaign(form) {
   if (ceyteqTestProfile() || sharedWarunaProfile()) redirect(base);
   const config = cloudConfig();
   const grade = Number(form.get("grade"));
-  const count = Number(form.get("count"));
+  const fingerprint = form.get("fingerprint");
   const id = form.get("request");
+  const time = String(form.get("scheduled") ?? "");
+  const scheduled = time ? Date.parse(time+"+05:30") : Date.now();
   if (form.get("approve") !== "on" || !Number.isInteger(grade) || grade < 6 || grade > 11 ||
-      !Number.isInteger(count) || count < 1 || count > 300 || typeof id !== "string" || !uuid.test(id)) {
+      typeof fingerprint !== "string" || !/^[a-f0-9]{32}$/.test(fingerprint) ||
+      typeof id !== "string" || !uuid.test(id) ||
+      (time && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(time)) ||
+      !Number.isFinite(scheduled) || scheduled<Date.now()-300000 || scheduled>Date.now()+7*86400000) {
     redirect(base + "/campaigns?state=invalid");
   }
-  if (!config?.registrationCampaigns) redirect(base + "/campaigns?state=disabled");
+  if (!config?.registrationCampaigns || !config.sending) redirect(base + "/campaigns?state=disabled");
   const chosen = (await registrationTemplates(config))?.find((template) => template.id === form.get("template"));
-  if (!chosen) redirect(base + "/campaigns?state=template");
-  const { data, error } = await client.rpc("waruna_crm_enqueue_campaign", {
-    p_id: id, p_grade: grade, p_name: chosen.name, p_language: chosen.language, p_expected: count,
+  if (!chosen || templateDigest(chosen) !== form.get("templateDigest")) redirect(base + "/campaigns?state=template");
+  const image = form.get("headerImage");
+  const imageRequired = requiresTemplateImage(chosen);
+  if (imageRequired !== (image instanceof File && image.size>0) ||
+      (imageRequired && await mediaKind(image,{ imageOnly:true }) !== "image")) redirect(base+"/campaigns?state=image");
+  const sender = await senderStatus(config);
+  if (!sender.matches || !sender.verified) redirect(base+"/campaigns?state=sender-unverified");
+  const mediaId = imageRequired ? await uploadMedia(config,image) : null;
+  if (imageRequired && !mediaId) redirect(base+"/campaigns?state=upload-failed");
+  const { data,error } = await client.rpc("waruna_crm_approve_campaign",{
+    p_id:id,p_grade:grade,p_template_id:chosen.id,p_name:chosen.name,p_language:chosen.language,
+    p_media_id:mediaId,p_fingerprint:fingerprint,p_scheduled_at:new Date(scheduled).toISOString(),p_phone_id:config.phoneId,p_template_digest:templateDigest(chosen),
   });
   redirect(base + "/campaigns?state=" + (error ? "error" : data < 0 ? "changed" : "queued"));
 }
@@ -169,4 +173,13 @@ export async function cancelCampaign(form) {
   if (typeof id !== "string" || !uuid.test(id)) redirect(base + "/campaigns?state=invalid");
   const { error } = await client.rpc("waruna_crm_cancel_campaign", { p_id:id });
   redirect(base + "/campaigns?state=" + (error ? "error" : "campaign-cancelled"));
+}
+
+export async function setCampaignState(form) {
+  const client = await office();
+  const id = form.get("campaign");
+  const state = form.get("state");
+  if (typeof id !== "string" || !uuid.test(id) || !["paused","approved"].includes(state)) redirect(base+"/campaigns?state=invalid");
+  const { data,error } = await client.rpc("waruna_crm_set_campaign_state",{ p_id:id,p_state:state });
+  redirect(base+"/campaigns?state="+(error || !data ? "error" : state==="paused" ? "paused" : "resumed"));
 }

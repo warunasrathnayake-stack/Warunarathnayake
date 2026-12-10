@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { approvedTemplates, cloudConfig, dispatchOne, outboundPayload } from "../lib/whatsapp-cloud.mjs";
+import { approvedTemplates, cloudConfig, dispatchOne, outboundPayload, templateDigest } from "../lib/whatsapp-cloud.mjs";
 import { deliveryEvents } from "../lib/whatsapp-crm.mjs";
 
 const row = { id:"25335607-6518-4712-834c-b81187a9dfa1",kind:"text",phone:"+94770000333",payload:{ body:"Synthetic reply" } };
@@ -12,7 +12,7 @@ function fixture(item=row) {
   const calls=[];
   const db = { async rpc(name,args) {
     calls.push([name,args]);
-    return { data:name==="waruna_crm_claim" ? item : null,error:null };
+    return { data:name==="waruna_crm_claim_for_sender" ? item : name==="waruna_crm_campaign_before_send" ? "ready" : null,error:null };
   } };
   return { calls,db };
 }
@@ -154,7 +154,11 @@ test("registration templates are dedicated, approved and pinned to the exact War
 });
 
 test("queued campaign needs dedicated activation and a still-approved Waruna registration template",async () => {
-  const item={ ...row,kind:"template",campaign:true,payload:{ name:"waruna_registration",language:"en_US" } };
+  const template={ id:"500001",name:"waruna_registration",language:"en_US",status:"APPROVED",
+    components:[{ type:"BODY",text:"https://waruna.ceyteq.online/online-registration" }] };
+  const item={ ...row,kind:"template",campaign:true,payload:{
+    name:template.name,language:template.language,template_id:template.id,template_digest:templateDigest(template),
+  } };
   const cfg = { ...config,production:true,registrationCampaigns:true,registrationTemplateIds:new Set(["500001"]) };
   let sent=0;
   const provider=async (url) => {

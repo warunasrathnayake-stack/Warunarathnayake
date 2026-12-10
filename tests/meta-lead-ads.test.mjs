@@ -96,7 +96,7 @@ test("shared sender routes only explicit approved ad referrals, even for the sam
 test("shared dispatch never calls Meta for a contact without verified Waruna routing evidence",async () => {
   const cfg = cloudConfig(sharedEnv);
   const row={ id:"25335607-6518-4712-834c-b81187a9dfa1",kind:"text",phone:"+94770000333",payload:{ body:"Synthetic" } };
-  const db={ rpc:async (name) => ({ data:name==="waruna_crm_claim"?row:false,error:null }) };
+  const db={ rpc:async (name) => ({ data:name==="waruna_crm_claim_for_sender"?row:false,error:null }) };
   const fetcher=async (url) => {
     if (url.includes("?fields=id,display")) return Response.json({ id:cfg.phoneId,display_phone_number:cfg.sender,code_verification_status:"VERIFIED" });
     if (url.includes("/phone_numbers")) return Response.json({ data:[{ id:cfg.phoneId }] });
