@@ -78,103 +78,119 @@ export default function OnlineRegistration({ calendars, enabled }) {
   }
 
   return (
-    <div className={`container ${styles.body}`}>
-      {success ? (
-        <section className={styles.panel}>
-          <h2 ref={successHeading} tabIndex={-1}>ලියාපදිංචිය සාර්ථකයි</h2>
-          <p>{classLabel(slot)} · {timetableLabel(slot)}</p>
-          <p>ලියාපදිංචි අංකය <strong className={styles.reference}>{success.id}</strong></p>
-          <p>WhatsApp සමූහය විවෘත වී නැත්නම් පහත බොත්තම භාවිත කරන්න. සමූහයට එක් වීමට WhatsApp හි ඉල්ලීම සම්පූර්ණ කරන්න.</p>
-          <a className="button" href={success.invite} target="_blank" rel="noopener noreferrer">WhatsApp සමූහයට එක්වන්න</a>
-          <PrivacyNumbers />
-          <CalendarActions slot={slot} calendars={calendars} />
-        </section>
-      ) : (
-        <>
-          <section className={styles.panel} aria-labelledby="grade-heading">
-            <h2 id="grade-heading">ඔබේ ශ්‍රේණිය තෝරන්න</h2>
-            <div className={styles.grades}>
-              {grades.map((value) => (
-                <button key={value} type="button" aria-pressed={grade === value} aria-controls="selected-class"
-                  disabled={pending} onClick={() => chooseGrade(value)}><strong>{value}</strong> ශ්‍රේණිය</button>
-              ))}
-            </div>
-          </section>
-          <div id="selected-class">
-            {grade && (
-              <div className={styles.details}>
-                <aside className={styles.panel}>
-                  <h2>{grade} ශ්‍රේණියේ පන්ති විස්තර</h2>
-                  <Image className={styles.flyer} src={`/online-registration/grade-${grade}.webp`}
-                    width={1672} height={941} unoptimized alt={`${grade} ශ්‍රේණියේ ඔන්ලයින් විද්‍යා පන්ති ප්‍රචාරක පත්‍රිකාව`} />
-                  <ul className={styles.timetable}>
-                    {slots.map((item) => <li key={item.group ?? 0}>
-                      {item.group && <strong>කණ්ඩායම {item.group} · </strong>}{timetableLabel(item)}
-                    </li>)}
-                  </ul>
-                  <p className={styles.clue}>වේලාවන් ශ්‍රී ලංකා වේලාවෙන් (Asia/Colombo)</p>
-                  {slot && <CalendarActions slot={slot} calendars={calendars} />}
-                </aside>
-                <section className={styles.panel}>
-                  <h2>ලියාපදිංචි පෝරමය</h2>
-                  {!enabled && <p role="status">මෙය පෙරදසුනකි. මෙම පෝරමයෙන් ලියාපදිංචි තොරතුරු යැවිය නොහැක.</p>}
-                  <form className={styles.form} onSubmit={submit} noValidate>
-                    <fieldset disabled={pending}>
-                      <legend>තෝරාගත් ශ්‍රේණිය · {grade}</legend>
-                      {slots.length > 1 && (
-                        <fieldset className={styles.groups} aria-describedby={errors.group ? "group-error" : undefined}>
-                          <legend>පන්ති කණ්ඩායම තෝරන්න</legend>
-                          {slots.map((item) => (
-                            <label key={item.group}>
-                              <input type="radio" name="class_group" required checked={group === item.group}
-                                onChange={() => setGroup(item.group)} />
-                              <span><strong>කණ්ඩායම {item.group}</strong><br />{timetableLabel(item)}</span>
-                            </label>
-                          ))}
-                          {errors.group && <span className={styles.error} id="group-error">{errors.group}</span>}
-                        </fieldset>
-                      )}
-                      <div className={styles.fields}>
-                        {registrationFields.map((field) => {
-                          const phone = "phone" in field;
-                          const optional = "optional" in field && field.optional;
-                          return (
-                            <label key={field.key}>
-                              {field.label}
-                              <input name={field.key} type={phone ? "tel" : "text"} required={!optional} maxLength={phone ? 24 : field.max}
-                                autoComplete={phone ? "off" : field.key === "address" ? "address-level2" : "off"}
-                                placeholder={phone ? "07XXXXXXXX" : undefined}
-                                aria-invalid={!!errors[field.key]}
-                                aria-describedby={errors[field.key] ? field.key + "-error" : undefined} />
-                              {errors[field.key] && <span className={styles.error} id={field.key + "-error"}>{errors[field.key]}</span>}
-                            </label>
-                          );
-                        })}
-                      </div>
-                      <div className={styles.privacy} id="registration-privacy">
-                        <strong>පෞද්ගලිකත්වය සහ WhatsApp</strong>
-                        <p>මෙම තොරතුරු පන්ති ලියාපදිංචිය, පන්ති දැනුම්දීම් සහ දෙමාපියන් සම්බන්ධ කර ගැනීම සඳහා භාවිත කරයි. ඒවා බැලිය හැක්කේ බලයලත් ඇකඩමි කාර්යාල කාර්ය මණ්ඩලයටයි. වීථි ලිපිනය අවශ්‍ය නැත.</p>
-                        <PrivacyNumbers />
-                      </div>
-                      <label className={styles.consent}>
-                        <input name="consent" type="checkbox" value="yes" required aria-invalid={!!errors.consent}
-                          aria-describedby={errors.consent ? "registration-privacy consent-error" : "registration-privacy"} />
-                        <span>දෙමාපියෙකු හෝ භාරකරුවෙකු ලෙස ඉහත තොරතුරු භාවිතයට සහ WhatsApp සමූහයට එක්වීමේ ආරාධනය ලබා ගැනීමට මම එකඟ වෙමි.</span>
-                      </label>
-                      {errors.consent && <p className={styles.error} id="consent-error">{errors.consent}</p>}
-                      {message && <p className={styles.error} role="alert">{message}</p>}
-                      <button className="button" type="submit" disabled={pending || !enabled}>
-                        {pending ? "ලියාපදිංචිය යවමින්…" : "ලියාපදිංචි වන්න"}
-                      </button>
-                    </fieldset>
-                  </form>
-                </section>
-              </div>
-            )}
+    <>
+      <header className={styles.hero}>
+        <div className={`container ${styles.heroContent}`}>
+          <p className={styles.heroSubject}>2027 · සිංහල මාධ්‍ය විද්‍යා පන්ති</p>
+          <h1>වරුණ රත්නායක <span lang="en">Online Classes</span></h1>
+          <div className={styles.heroBadges}>
+            <span className={styles.heroGrade} aria-live="polite">{grade ? `${grade} ශ්‍රේණිය` : "6–11 ශ්‍රේණි"}</span>
+            <strong className={styles.heroOffer}><span lang="en">December</span> පන්තිය නොමිලේ</strong>
           </div>
-        </>
-      )}
-    </div>
+        </div>
+      </header>
+      <div className={`container ${styles.body}`}>
+        {success ? (
+          <section className={styles.panel}>
+            <h2 ref={successHeading} tabIndex={-1}>ලියාපදිංචිය සාර්ථකයි</h2>
+            <p>{classLabel(slot)} · {timetableLabel(slot)}</p>
+            <p>ලියාපදිංචි අංකය <strong className={styles.reference}>{success.id}</strong></p>
+            <p>WhatsApp සමූහය විවෘත වී නැත්නම් පහත බොත්තම භාවිත කරන්න. සමූහයට එක් වීමට WhatsApp හි ඉල්ලීම සම්පූර්ණ කරන්න.</p>
+            <a className="button" href={success.invite} target="_blank" rel="noopener noreferrer">WhatsApp සමූහයට එක්වන්න</a>
+            <PrivacyNumbers />
+            <CalendarActions slot={slot} calendars={calendars} />
+          </section>
+        ) : (
+          <>
+            <section className={styles.panel} aria-labelledby="grade-heading">
+              <h2 id="grade-heading">ඔබේ ශ්‍රේණිය තෝරන්න</h2>
+              <div className={styles.grades}>
+                {grades.map((value) => (
+                  <button key={value} type="button" aria-pressed={grade === value} aria-controls="selected-class"
+                    disabled={pending} onClick={() => chooseGrade(value)}><strong>{value}</strong> ශ්‍රේණිය</button>
+                ))}
+              </div>
+            </section>
+            <div id="selected-class">
+              {grade && (
+                <div className={styles.details}>
+                  <aside className={styles.panel}>
+                    <h2>{grade} ශ්‍රේණියේ පන්ති විස්තර</h2>
+                    <div className={styles.schedule}>
+                      <h3>පන්ති වේලාව</h3>
+                      <ul className={styles.timetable}>
+                        {slots.map((item) => <li key={item.group ?? 0}>
+                          {item.group && <span>කණ්ඩායම {item.group}</span>}
+                          <strong>{timetableLabel(item)}</strong>
+                        </li>)}
+                      </ul>
+                      <p className={styles.clue}>ශ්‍රී ලංකා වේලාවෙන් (Asia/Colombo)</p>
+                    </div>
+                    <Image className={styles.flyer} src={`/online-registration/grade-${grade}.webp`}
+                      width={1672} height={941} unoptimized alt={`${grade} ශ්‍රේණියේ ඔන්ලයින් විද්‍යා පන්ති ප්‍රචාරක පත්‍රිකාව`} />
+                    {slot && <CalendarActions slot={slot} calendars={calendars} />}
+                  </aside>
+                  <section className={styles.panel}>
+                    <h2>ලියාපදිංචි පෝරමය</h2>
+                    {!enabled && <p role="status">මෙය පෙරදසුනකි. මෙම පෝරමයෙන් ලියාපදිංචි තොරතුරු යැවිය නොහැක.</p>}
+                    <form className={styles.form} onSubmit={submit} noValidate>
+                      <fieldset disabled={pending}>
+                        <legend>තෝරාගත් ශ්‍රේණිය · {grade}</legend>
+                        {slots.length > 1 && (
+                          <fieldset className={styles.groups} aria-describedby={errors.group ? "group-error" : undefined}>
+                            <legend>පන්ති කණ්ඩායම තෝරන්න</legend>
+                            {slots.map((item) => (
+                              <label key={item.group}>
+                                <input type="radio" name="class_group" required checked={group === item.group}
+                                  onChange={() => setGroup(item.group)} />
+                                <span><strong>කණ්ඩායම {item.group}</strong><br />{timetableLabel(item)}</span>
+                              </label>
+                            ))}
+                            {errors.group && <span className={styles.error} id="group-error">{errors.group}</span>}
+                          </fieldset>
+                        )}
+                        <div className={styles.fields}>
+                          {registrationFields.map((field) => {
+                            const phone = "phone" in field;
+                            const optional = "optional" in field && field.optional;
+                            return (
+                              <label key={field.key}>
+                                <span lang={phone ? "en" : undefined}>{field.label}</span>
+                                <input name={field.key} type={phone ? "tel" : "text"} required={!optional} maxLength={phone ? 24 : field.max}
+                                  autoComplete={phone ? "off" : field.key === "address" ? "address-level2" : "off"}
+                                  placeholder={phone ? "07XXXXXXXX" : undefined}
+                                  aria-invalid={!!errors[field.key]}
+                                  aria-describedby={errors[field.key] ? field.key + "-error" : undefined} />
+                                {errors[field.key] && <span className={styles.error} id={field.key + "-error"}>{errors[field.key]}</span>}
+                              </label>
+                            );
+                          })}
+                        </div>
+                        <div className={styles.privacy} id="registration-privacy">
+                          <strong>පෞද්ගලිකත්වය සහ WhatsApp</strong>
+                          <p>මෙම තොරතුරු පන්ති ලියාපදිංචිය, පන්ති දැනුම්දීම් සහ දෙමාපියන් සම්බන්ධ කර ගැනීම සඳහා භාවිත කරයි. ඒවා බැලිය හැක්කේ බලයලත් ඇකඩමි කාර්යාල කාර්ය මණ්ඩලයටයි. වීථි ලිපිනය අවශ්‍ය නැත.</p>
+                          <PrivacyNumbers />
+                        </div>
+                        <label className={styles.consent}>
+                          <input name="consent" type="checkbox" value="yes" required aria-invalid={!!errors.consent}
+                            aria-describedby={errors.consent ? "registration-privacy consent-error" : "registration-privacy"} />
+                          <span>දෙමාපියෙකු හෝ භාරකරුවෙකු ලෙස ඉහත තොරතුරු භාවිතයට සහ WhatsApp සමූහයට එක්වීමේ ආරාධනය ලබා ගැනීමට මම එකඟ වෙමි.</span>
+                        </label>
+                        {errors.consent && <p className={styles.error} id="consent-error">{errors.consent}</p>}
+                        {message && <p className={styles.error} role="alert">{message}</p>}
+                        <button className="button" type="submit" disabled={pending || !enabled}>
+                          {pending ? "ලියාපදිංචිය යවමින්…" : "ලියාපදිංචි වන්න"}
+                        </button>
+                      </fieldset>
+                    </form>
+                  </section>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </>
   );
 }
 

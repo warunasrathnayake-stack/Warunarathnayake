@@ -1,7 +1,18 @@
 .page { font-family: "Noto Sans Sinhala", Arial, sans-serif; background: #f3f5f2; }
-.hero { padding: clamp(30px, 7vw, 72px) 0; background: #123b32; color: white; }
-.hero h1 { margin: 8px 0 12px; font-size: clamp(1.65rem, 4.7vw, 3.5rem); line-height: 1.35; }
-.hero p { margin: 0; color: #edf3ec; }
+.hero {
+  padding: clamp(30px, 6vw, 68px) 0;
+  background: linear-gradient(120deg, #102b23, #185140);
+  border-bottom: 4px solid #e3b951;
+  color: white;
+}
+.heroContent { display: grid; gap: 12px; }
+.heroSubject { margin: 0; color: #edf6ef; font-weight: 700; font-size: clamp(.95rem, 2.4vw, 1.2rem); }
+.hero h1 { margin: 0; color: #ffe19a; font-size: clamp(2rem, 6.2vw, 4.35rem); line-height: 1.2; }
+.hero h1 span { display: block; margin-top: 6px; color: #fff; font-size: clamp(1.6rem, 5.2vw, 3.35rem); }
+.heroBadges { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 8px; }
+.heroGrade, .heroOffer { padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: clamp(.95rem, 2.4vw, 1.15rem); }
+.heroGrade { border: 1px solid #a6c1b2; background: #234737; color: #fff; }
+.heroOffer { background: #ffe19a; color: #2b2009; }
 .body { padding-block: 24px 52px; }
 .panel { min-width: 0; padding: clamp(14px, 3vw, 26px); border: 1px solid #cdd3d9; border-radius: 15px; background: white; }
 .panel h2 { margin: 0 0 13px; font-size: clamp(1.15rem, 2.2vw, 1.5rem); }
@@ -11,7 +22,22 @@
 .grades button[aria-pressed="true"] { background: #123b32; color: white; border-color: #123b32; }
 .details { display: grid; gap: 14px; margin-top: 14px; align-items: start; }
 .flyer { display: block; width: 100%; height: auto; border-radius: 7px; }
-.timetable { margin: 14px 0 3px; padding-inline-start: 20px; }
+.schedule { margin-bottom: 14px; }
+.schedule h3 { margin: 0 0 6px; color: #123b32; font-size: .95rem; }
+.schedule .clue { margin: 6px 0 0; }
+.timetable { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.timetable li {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-radius: 9px;
+  background: #123b32;
+  color: #fff;
+}
+.timetable li span { color: #ffe19a; font-weight: 700; font-size: .85rem; }
+.timetable li strong { font-size: clamp(1rem, 2.7vw, 1.3rem); }
 .clue { color: #50615a; font-size: .86rem; }
 .form fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
 .form legend { padding: 0; font-weight: 700; }
