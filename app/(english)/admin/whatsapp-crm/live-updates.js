@@ -27,7 +27,7 @@ export default function LiveUpdates({ contact }) {
     return () => { cancelled = true; clearInterval(timer); };
   }, [contact]);
   return changed && <p role="status">
-    New WhatsApp activity is available.{" "}
+    New CRM activity is available.{" "}
     <button className="button" onClick={() => { setChanged(false); router.refresh(); }}>Refresh messages</button>
   </p>;
 }

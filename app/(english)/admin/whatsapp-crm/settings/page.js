@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getOnlineOffice } from "../../../../../lib/online-office";
-import { ceyteqTestPhone, ceyteqTestProfile, crmEnabled, whatsappConfig } from "../../../../../lib/whatsapp-config";
+import { ceyteqTestPhone, ceyteqTestProfile, crmEnabled, sharedWarunaProfile, whatsappConfig } from "../../../../../lib/whatsapp-config";
 import { businessPhone, cloudConfig, diagnostics } from "../../../../../lib/whatsapp-cloud.mjs";
 import { checkConnection } from "../messaging-actions";
 import ClassesNav from "../../classes-nav";
@@ -16,6 +16,7 @@ export default async function WhatsAppSettings({ searchParams }) {
   if (!office) redirect("/admin");
   const config = cloudConfig();
   const temporary = ceyteqTestProfile();
+  const shared = sharedWarunaProfile();
   const callback = whatsappConfig();
   const { check } = await searchParams;
   const [incoming, outgoing, status, testLead, lastSuccess] = await Promise.all([
@@ -33,7 +34,7 @@ export default async function WhatsAppSettings({ searchParams }) {
     <h2>Connect WhatsApp Business</h2>
     <section className="card">
       <dl>
-        {temporary && <><dt>CEYTEQ test sender</dt><dd>{ceyteqTestPhone}</dd></>}
+        {(temporary || shared) && <><dt>{shared ? "Approved shared sender" : "CEYTEQ test sender"}</dt><dd>{ceyteqTestPhone}</dd></>}
         <dt>Waruna production number</dt><dd>{businessPhone}</dd>
         <dt>Meta returned number</dt><dd>{status?.phone.phone ?? "Unverified"}</dd>
         <dt>Display name</dt><dd>{status?.phone.verifiedName ?? "Unverified"}</dd>

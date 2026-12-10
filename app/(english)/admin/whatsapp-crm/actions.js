@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getOnlineOffice } from "../../../../lib/online-office";
-import { ceyteqTestProfile, crmEnabled } from "../../../../lib/whatsapp-config";
+import { ceyteqTestProfile, crmEnabled, sharedWarunaProfile } from "../../../../lib/whatsapp-config";
 import { classTypes, contactImportRow, importLimit, leadStatuses } from "../../../../lib/crm-contacts.mjs";
 
 const base = "/admin/whatsapp-crm";
@@ -98,7 +98,7 @@ export async function importContacts(rows) {
 }
 
 export async function testConnection() {
-  if (ceyteqTestProfile()) redirect(base + "/settings");
+  if (ceyteqTestProfile() || sharedWarunaProfile()) redirect(base + "/settings");
   const client = crmEnabled() ? await getOnlineOffice() : null;
   if (!client) redirect("/admin");
   const { WHATSAPP_PHONE_NUMBER_ID: numberId, WHATSAPP_ACCESS_TOKEN: token, META_GRAPH_API_VERSION: apiVersion = "v27.0" } = process.env;

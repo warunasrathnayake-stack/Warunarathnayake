@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getOnlineOffice } from "../../../../../lib/online-office";
-import { ceyteqTestProfile, crmEnabled } from "../../../../../lib/whatsapp-config";
+import { ceyteqTestProfile, crmEnabled, sharedWarunaProfile } from "../../../../../lib/whatsapp-config";
 import { approvedTemplates, cloudConfig } from "../../../../../lib/whatsapp-cloud.mjs";
 import ClassesNav from "../../classes-nav";
 import { cancelCampaign, enqueueCampaign, processQueue } from "../messaging-actions";
@@ -27,7 +27,7 @@ const messages = {
 };
 
 export default async function Campaigns({ searchParams }) {
-  if (ceyteqTestProfile() || !crmEnabled()) notFound();
+  if (ceyteqTestProfile() || sharedWarunaProfile() || !crmEnabled()) notFound();
   const db = await getOnlineOffice();
   if (!db) redirect("/admin");
   const options = [6, 7, 8, 9, 10, 11];

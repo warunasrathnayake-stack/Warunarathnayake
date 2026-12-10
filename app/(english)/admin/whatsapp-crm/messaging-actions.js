@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { getOnlineOffice, configuredInvites } from "../../../../lib/online-office";
 import { getSupabase } from "../../../../lib/supabase-server";
-import { ceyteqTestProfile, crmEnabled } from "../../../../lib/whatsapp-config";
+import { ceyteqTestProfile, crmEnabled, sharedWarunaProfile } from "../../../../lib/whatsapp-config";
 import { approvedTemplates, cloudConfig, diagnostics, dispatchOne, graph, senderStatus } from "../../../../lib/whatsapp-cloud.mjs";
 import { validInvite, validRegistrationCode } from "../../../../lib/online-classes.mjs";
 
@@ -100,7 +100,7 @@ export async function sendGroupInvite(form) {
   const invite = saved?.invite_url ?? configuredInvites()[lead.grade];
   if (error || !validInvite(invite)) resultPath(lead, "invalid");
   const config = cloudConfig();
-  if (!config?.production || !config.sending) resultPath(lead, "disabled");
+  if (!config?.production || config.shared || !config.sending) resultPath(lead, "disabled");
   await enqueueAndSend(client, lead, config, id, "text", { body: "වරුණ රත්නායක • Grade " + lead.grade + " WhatsApp group invitation\n" + invite });
 }
 
@@ -122,7 +122,7 @@ export async function flagTest(form) {
 
 export async function enqueueCampaign(form) {
   const client = await office();
-  if (ceyteqTestProfile()) redirect(base);
+  if (ceyteqTestProfile() || sharedWarunaProfile()) redirect(base);
   const config = cloudConfig();
   const grade = Number(form.get("grade"));
   const count = Number(form.get("count"));

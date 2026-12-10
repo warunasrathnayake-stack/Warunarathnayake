@@ -50,8 +50,8 @@ export default async function LeadPage({ params, searchParams }) {
     ? client.rpc("waruna_crm_registration_candidates", { p_lead: lead.id, p_year: campaignYear })
     : null;
   const config = cloudConfig();
-  const [{ data: messages, error: messageError }, matches, consent, outgoing, templates] = await Promise.all([
-    client.from("waruna_crm_messages").select("provider_id,kind,body,sent_at,referral_id,referral_type,media_id")
+  const [{ data: messages, error: messageError }, matches, consent, outgoing, templates, metaOrigin] = await Promise.all([
+    client.from("waruna_crm_messages").select("provider_id,kind,body,sent_at,referral_id,referral_type,media_id,ctwa_clid")
       .eq("contact_id", lead.contact.id).order("sent_at", { ascending: false })
       .order("provider_id", { ascending: false }).range(start, start + pageSize),
     matching,
@@ -60,6 +60,8 @@ export default async function LeadPage({ params, searchParams }) {
     client.from("waruna_crm_outbox").select("id,kind,payload,status,created_at,result_code").eq("contact_id",lead.contact.id)
       .order("created_at",{ ascending:false }).order("id",{ ascending:false }).range(start,start+pageSize),
     config?.sending ? approvedTemplates(config) : null,
+    client.from("waruna_crm_meta_lead_events").select("provider_id,platform,ad_id,form_id,received_at").eq("contact_id",lead.contact.id)
+      .order("received_at",{ ascending:false }).limit(10),
   ]);
 
   const timestamp = new Intl.DateTimeFormat("en-LK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Colombo" });
@@ -102,7 +104,7 @@ export default async function LeadPage({ params, searchParams }) {
       <h3>Verify an online registration</h3>
       {lead.online_registration_id ? <>
         <p>Registration linked to this lead.</p>
-        {config?.sending && config.production && <form action={sendGroupInvite} className="lead-form">
+        {config?.sending && config.production && !config.shared && <form action={sendGroupInvite} className="lead-form">
           <input type="hidden" name="lead" value={lead.id} />
           <input type="hidden" name="request" value={randomUUID()} />
           <button className="button">Send Grade {lead.grade} group invitation</button>
@@ -171,6 +173,13 @@ export default async function LeadPage({ params, searchParams }) {
         <button className="button">Send message</button>
       </form> : <p>Messaging is disabled in this environment.</p>}
     </section>
+    {!!metaOrigin.data?.length && <section className="card">
+      <h3>Meta lead sources</h3>
+      <ul>{metaOrigin.data.map((event) => <li key={event.provider_id}>
+        {event.platform === "ig" ? "Instagram" : event.platform === "fb" ? "Facebook" : "Meta"} form {event.form_id}
+        {event.ad_id ? " · Ad " + event.ad_id : ""} · {timestamp.format(new Date(event.received_at))}
+      </li>)}</ul>
+    </section>}
     <section className="card">
       <h3>Outgoing message history</h3>
       {outgoing.error ? <p role="alert">Outgoing history unavailable.</p> : <>
@@ -195,7 +204,7 @@ export default async function LeadPage({ params, searchParams }) {
           <small>{timestamp.format(new Date(message.sent_at))}</small>
           <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.body || "[" + message.kind + "]"}</p>
           {message.media_id && <a href={"/api/whatsapp/media?id=" + encodeURIComponent(message.provider_id)}>Download attachment</a>}
-          {message.referral_id && <small>Meta referral · {message.referral_type || "unknown"} · {message.referral_id}</small>}
+          {message.referral_id && <small>Meta referral · {message.referral_type || "unknown"} · {message.referral_id}{message.ctwa_clid ? " · Click attribution recorded" : ""}</small>}
         </article>)}
         <div className="admin-pages">
           {current > 1 && <Link href={"?page=" + (current - 1)}>Newer messages</Link>}
