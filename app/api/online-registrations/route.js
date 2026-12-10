@@ -2,7 +2,7 @@ import { createHmac } from "node:crypto";
 import { isIP } from "node:net";
 import { createClient } from "@supabase/supabase-js";
 import { readFormRequest } from "../../../lib/form-request";
-import { validInvite, validateRegistration } from "../../../lib/online-classes.mjs";
+import { validInvite, validRegistrationCode, validateRegistration } from "../../../lib/online-classes.mjs";
 import { configuredInvites, onlineRegistrationEnabled, uuidV4 } from "../../../lib/online-office";
 
 export const runtime = "nodejs";
@@ -52,6 +52,8 @@ export async function POST(request) {
   if (error) return reply({ code: "unavailable" }, 503);
   if (data?.state === "limited") return reply({ code: "limited" }, 429, { "Retry-After": "3600" });
   if (data?.state === "duplicate") return reply({ code: "duplicate" }, 409);
-  if (data?.state !== "accepted" || !validInvite(data.invite)) return reply({ code: "unavailable" }, 503);
-  return reply({ id: input.requestId, invite: data.invite }, 201);
+  if (data?.state !== "accepted" || !validInvite(data.invite) || !validRegistrationCode(data.registration_code)) {
+    return reply({ code: "unavailable" }, 503);
+  }
+  return reply({ id: input.requestId, registrationCode: data.registration_code, invite: data.invite }, 201);
 }

@@ -113,5 +113,17 @@
 .calendar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .secondary { text-decoration: none; font-weight: 700; padding-inline: 12px; }
 .reference { overflow-wrap: anywhere; }
+.registrationCode { display: grid; gap: 8px; padding: 16px; margin-block: 14px; background: #edf5ef; border-radius: 10px; }
+.registrationCode label { color: #123b32; font-weight: 700; }
+.registrationCode input {
+  width: min(100%, 16rem);
+  padding: 8px 12px;
+  border: 1px solid #879b92;
+  border-radius: 8px;
+  background: white;
+  color: #123b32;
+  font: 700 1.45rem ui-monospace, monospace;
+}
+.codeActions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (min-width: 660px) { .grades { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 @media (min-width: 850px) { .details { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } .fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

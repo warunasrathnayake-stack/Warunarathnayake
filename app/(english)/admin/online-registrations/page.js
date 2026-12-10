@@ -68,7 +68,7 @@ export default async function OnlineOfficePage({ searchParams }) {
         <h2>Search registrations</h2>
         <form className="lead-form" action={path}>
           <div className="form-row">
-            <label>Name, school or phone <input name="q" defaultValue={filters.q} maxLength={80} /></label>
+            <label>Code, name, school or phone <input name="q" defaultValue={filters.q} maxLength={80} /></label>
             <label>Grade <select name="grade" defaultValue={filters.grade ?? ""}>
               <option value="">All grades</option>{grades.map((grade) => <option key={grade}>{grade}</option>)}
             </select></label>
@@ -92,7 +92,7 @@ export default async function OnlineOfficePage({ searchParams }) {
         ) : (
           <div className="admin-columns">
             <table>
-              <thead><tr>{["Received (Sri Lanka)", "Class", "Student", "Area / school", "Guardian", "Consent", "Status", "Reference"].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
+              <thead><tr>{["Received (Sri Lanka)", "Class", "Student", "Area / school", "Guardian", "Consent", "Status", "Registration code"].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
               <tbody>{records.data.map((row) => <tr key={row.id}>
                 <td>{dateFormat.format(new Date(row.created_at))}</td>
                 <td>Grade {row.grade}{row.class_group && <><br />Group {row.class_group}</>}</td>
@@ -106,7 +106,7 @@ export default async function OnlineOfficePage({ searchParams }) {
                     {registrationStatuses.map((status) => <option key={status}>{status}</option>)}
                   </select> <button type="submit">Save</button>
                 </form></td>
-                <td>{row.id}</td>
+                <td>{row.registration_code}</td>
               </tr>)}</tbody>
             </table>
           </div>
