@@ -1,6 +1,8 @@
+import { reviewMode } from "../../../lib/crm-review-mode.mjs";
 import { formError, readFormRequest } from "../../../lib/form-request";
 
 export async function POST(request) {
+  if (reviewMode()) return new Response(null,{ status:404 });
   const input = await readFormRequest(request, 1024);
   if (input instanceof Response) return input;
   if (typeof input.token !== "string" || !/^[a-f0-9]{64}$/.test(input.token) ||

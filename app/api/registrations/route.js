@@ -1,3 +1,4 @@
+import { reviewMode } from "../../../lib/crm-review-mode.mjs";
 import { createClient } from "@supabase/supabase-js";
 import { formError, readFormRequest } from "../../../lib/form-request";
 import { registrationSource } from "../../../lib/registration";
@@ -11,6 +12,7 @@ function sriLankanMobile(value) {
 }
 
 export async function POST(request) {
+  if (reviewMode()) return new Response(null,{ status:404 });
   const input = await readFormRequest(request, 8192);
   if (input instanceof Response) return input;
   if (input.website) return formError(400);

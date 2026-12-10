@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getOnlineOffice } from "../../../../lib/online-office";
+import { reviewMode } from "../../../../lib/crm-review-mode.mjs";
 import { ceyteqTestProfile, crmEnabled, sharedWarunaProfile } from "../../../../lib/whatsapp-config";
 import { classTypes, contactImportRow, importLimit, leadStatuses } from "../../../../lib/crm-contacts.mjs";
 
@@ -91,6 +92,10 @@ export async function importContacts(rows) {
     return contactImportRow(row.phone, row.display_name, row.grade, row.class_type);
   });
   if (records.some((row) => row.error)) return { error: "One or more contacts could not be validated." };
+  if (reviewMode() && records.some(({ record }) => !/^\+947700009[0-9]{2}$/.test(record.phone)
+      || (record.display_name && !/^Preview [A-Za-z ]{1,45}$/.test(record.display_name)))) {
+    return { error: "Use the synthetic preview sample. Preview imports accept only numbers +94 77 000 0900–0999 and names beginning with Preview." };
+  }
   const { error, data } = await client.rpc("waruna_crm_import_contacts", { p_rows: records.map((row) => row.record) });
   if (error) return { error: "The import could not be saved. No rows were added." };
   revalidatePath(base + "/import");
@@ -98,7 +103,7 @@ export async function importContacts(rows) {
 }
 
 export async function testConnection() {
-  if (ceyteqTestProfile() || sharedWarunaProfile()) redirect(base + "/settings");
+  if (reviewMode() || ceyteqTestProfile() || sharedWarunaProfile()) redirect(base + "/settings");
   const client = crmEnabled() ? await getOnlineOffice() : null;
   if (!client) redirect("/admin");
   const { WHATSAPP_PHONE_NUMBER_ID: numberId, WHATSAPP_ACCESS_TOKEN: token, META_GRAPH_API_VERSION: apiVersion = "v27.0" } = process.env;

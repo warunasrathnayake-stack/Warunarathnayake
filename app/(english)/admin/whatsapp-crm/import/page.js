@@ -1,3 +1,4 @@
+import { reviewMode } from "../../../../../lib/crm-review-mode.mjs";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getOnlineOffice } from "../../../../../lib/online-office";
@@ -19,6 +20,9 @@ export default async function CrmImport() {
     <ClassesNav active="whatsapp" />
     <Link href="/admin/whatsapp-crm">Back to WhatsApp CRM</Link>
     <h2>Import contacts</h2>
+    {reviewMode() && <p>Try the <a download="waruna-crm-synthetic-contacts.csv" href={"data:text/csv;charset=utf-8,"+encodeURIComponent(
+      "Name,Phone Number,Grade\r\nPreview Import Alpha,0770000901,6\r\nPreview Import Beta,0770000902,8\r\n"
+    )}>synthetic CSV sample</a>. Use the preview number range and names beginning with Preview.</p>}
     <ImportForm />
     <section className="card">
       <h3>Recent imports</h3>

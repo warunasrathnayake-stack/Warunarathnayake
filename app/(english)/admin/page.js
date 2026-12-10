@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { reviewMode } from "../../../lib/crm-review-mode.mjs";
 import Link from "next/link";
 import { getOnlineOffice } from "../../../lib/online-office";
 import { grades } from "../../../lib/online-classes.mjs";
@@ -22,12 +24,14 @@ export default async function AdminPage({ searchParams }) {
   const params = await searchParams;
   const { status } = params;
   const supabase = await getOnlineOffice();
+  const review = reviewMode();
+  if (review && supabase) redirect("/admin/whatsapp-crm");
   if (!supabase) {
     return (
       <section className="container admin-wrap">
         <div className="card admin-login">
-          <h1>Waruna office sign-in</h1>
-          <p>Use the office email to view student registrations.</p>
+          <h1>{review ? "Waruna CRM preview sign-in" : "Waruna office sign-in"}</h1>
+          <p>{review ? "Use the separate preview credentials to inspect synthetic CRM data." : "Use the office email to view student registrations."}</p>
           <form className="lead-form" action={signIn}>
             <label>Office username <input name="email" type="email" autoComplete="username" required /></label>
             <label>Password <input name="password" type="password" autoComplete="current-password" required /></label>

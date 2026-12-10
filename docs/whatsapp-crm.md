@@ -93,3 +93,12 @@ Use the dedicated **Waruna +94 75 092 0250** Cloud API sender. The shared CEYTEQ
 | Recovery and rollback | Record the last stable Vercel deployment ID. Verify a private production logical backup and isolated restore of required application data, roles, auth-related recovery requirements, RLS and migration state. Confirm Storage object recovery separately if used. Get owner cutover approval. Roll back by turning off the feature flags and returning the production alias to the recorded release. Retain the CRM data and leave provider automations in service. |
 
 Local synthetic database and provider-fixture tests are evidence for code and migration behavior. They do not establish the live Meta permissions, production backup coverage, or recovery point.
+
+## Protected owner review deployment
+
+The separate `feature/whatsapp-crm-review` Preview branch is based on the CRM release candidate. The original PR and production deployment keep their normal data paths. The review uses an in-memory PostgreSQL database (PGlite), built from the actual CRM migrations and synthetic rows. It never connects to the production Supabase project. Tabs, filters, local edits, report counts and a synthetic contact import can be inspected. Serverless instances can restart or differ across routes, so review edits may reset or appear only within the instance that accepted them. Treat the seeded records and statuses as examples.
+
+1. Open the direct `/admin/whatsapp-crm` Preview URL. Authenticate with the Vercel account authorized for the existing project.
+2. On the application review sign-in use `crm-preview@waruna.example`. A project administrator can read the generated `WARUNA_CRM_REVIEW_PASSWORD` only from **Vercel → warunarathnayake → Settings → Environment Variables**, under **Preview**. The app only reads this credential on the `feature/whatsapp-crm-review` branch. Its value is a preview-only credential. Keep it out of chat, GitHub and production configurations.
+3. Review the Inbox, Meta Leads, Contact Import, Campaigns, Reports and Connection Settings. Use the sample CSV and synthetic numbers; do not upload student or customer records. Live send, webhook intake, scheduled dispatch and campaign approval are disabled even if unrelated integration settings exist on the project.
+4. After the review, remove or rotate the branch credential and redeploy/disable the review scope as appropriate. The application's review session is host-bound and expires after four hours. Existing Vercel access controls remain in force.

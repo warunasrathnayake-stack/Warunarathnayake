@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { reviewMode } from "../../../../../lib/crm-review-mode.mjs";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getOnlineOffice } from "../../../../../lib/online-office";
@@ -34,8 +35,12 @@ export default async function Campaigns({ searchParams }) {
   const params = await searchParams;
   const grade = options.find((value) => String(value) === params.grade);
   const config = cloudConfig();
+  const review = reviewMode();
   const [templates, recipientCount, jobs] = await Promise.all([
-    registrationTemplates(config),
+    review ? [{
+      id:"synthetic-template",name:"Synthetic registration example",language:"en_US",
+      components:[{ type:"BODY",text:"Preview: Waruna Grade 6 registration is open. https://waruna.ceyteq.online/online-registration" }],
+    }] : registrationTemplates(config),
     grade ? db.rpc("waruna_crm_campaign_count", { p_grade: grade }) : null,
     db.from("waruna_crm_campaigns").select("id,grade,template_name,language,created_at").order("created_at",{ ascending: false }).limit(20),
   ]);
@@ -64,7 +69,7 @@ export default async function Campaigns({ searchParams }) {
         <label><input name="approve" type="checkbox" required /> I authorize sending to these recipients using the selected template. Meta charges may apply.</label>
         <button className="button">Approve and queue campaign</button>
       </form>}
-      {templates?.length ? <details><summary>Preview approved templates</summary>
+      {templates?.length ? <details><summary>{review ? "Preview synthetic registration template" : "Preview approved templates"}</summary>
         {templates.map((template) => <article key={template.id} className="card">
           <h4>{template.name} · {template.language}</h4>
           {template.components.filter((component) => component.text).map((component) =>
@@ -84,7 +89,7 @@ export default async function Campaigns({ searchParams }) {
         <li key={job.id}>Grade {job.grade} · {job.template_name} · {job.language}
           <form action={cancelCampaign}>
             <input type="hidden" name="campaign" value={job.id} />
-            <button className="button">Cancel queued messages</button>
+            <button className="button" disabled={review}>Cancel queued messages</button>
           </form>
         </li>)}</ul>}
     </section>

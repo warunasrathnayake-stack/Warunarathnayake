@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { reviewMode } from "../../../../../lib/crm-review-mode.mjs";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getOnlineOffice } from "../../../../../lib/online-office";
@@ -208,7 +209,12 @@ export default async function LeadPage({ params, searchParams }) {
         </select></label>}
         <p>Use a template on its own. Text and media replies require an open 24-hour conversation. Template sends require recorded opt-in.</p>
         <button className="button">Send message</button>
-      </form> : <p>{shared && config?.sending ? "Assign the verified conversation to this lead to enable replies." : "Messaging is disabled in this environment."}</p>}
+      </form> : reviewMode() ? <div className="lead-form">
+      <label>Message or attachment caption <textarea rows={4} placeholder="Message composer preview" disabled /></label>
+      <label>Image or PDF <input type="file" disabled /></label>
+      <button className="button" disabled>Send message</button>
+      <p>Message delivery is disabled in this review.</p>
+    </div> : <p>{shared && config?.sending ? "Assign the verified conversation to this lead to enable replies." : "Messaging is disabled in this environment."}</p>}
     </section>
     {!!metaOrigin.data?.length && <section className="card">
       <h3>Meta lead sources</h3>

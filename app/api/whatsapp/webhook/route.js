@@ -1,3 +1,4 @@
+import { reviewMode } from "../../../../lib/crm-review-mode.mjs";
 import { createHmac } from "node:crypto";
 import { crmEnabled, whatsappConfig } from "../../../../lib/whatsapp-config";
 import { deliveryEvents, inboundMessages } from "../../../../lib/whatsapp-crm.mjs";
@@ -7,11 +8,11 @@ import { getSupabase } from "../../../../lib/supabase-server";
 export const runtime = "nodejs";
 
 export async function GET(request) {
-  return crmEnabled() ? verifyChallenge(request,whatsappConfig().verifyToken) : new Response(null,{ status:404 });
+  return !reviewMode() && crmEnabled() ? verifyChallenge(request,whatsappConfig().verifyToken) : new Response(null,{ status:404 });
 }
 
 export async function POST(request) {
-  if (!crmEnabled()) return new Response(null,{ status:404 });
+  if (reviewMode() || !crmEnabled()) return new Response(null,{ status:404 });
   const config = whatsappConfig();
   if (!config.accountId || !config.phoneNumberId || !config.appSecret) return new Response(null,{ status:503 });
   const { status,payload } = await readSignedEvent(request,config.appSecret);
