@@ -20,7 +20,7 @@ test("official grades and every group accept the right payload and options", () 
     const { errors, values } = validateRegistration({ ...sample, grade, group });
     assert.deepEqual(errors, {});
     assert.equal(values.guardian_phone, "+94770000001");
-    assert.equal(values.student_phone, null);
+    assert.equal(Object.hasOwn(values, "student_phone"), false);
   }
   assert.ok(validateRegistration({ ...sample, grade: 11, group: null }).errors.group);
   assert.ok(validateRegistration({ ...sample, grade: 6, group: 1, consent: false }).errors.consent);

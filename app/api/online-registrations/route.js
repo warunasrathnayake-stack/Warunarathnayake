@@ -39,7 +39,7 @@ export async function POST(request) {
     p_grade: slot.grade,
     p_group: slot.group,
     p_student_name: values.student_name,
-    p_student_phone: values.student_phone,
+    p_student_phone: null,
     p_address: values.address,
     p_school: values.school,
     p_guardian_name: values.guardian_name,
