@@ -80,12 +80,36 @@ export default function OnlineRegistration({ calendars, enabled }) {
   return (
     <>
       <header className={styles.hero}>
+        <div className={styles.heroArt} aria-hidden="true">
+          <Image src="/online-registration/main-banner.webp" alt="" fill sizes="100vw" preload />
+        </div>
         <div className={`container ${styles.heroContent}`}>
-          <p className={styles.heroSubject}>2027 · සිංහල මාධ්‍ය විද්‍යා පන්ති</p>
-          <h1>වරුණ රත්නායක <span lang="en">Online Classes</span></h1>
-          <div className={styles.heroBadges}>
-            <span className={styles.heroGrade} aria-live="polite">{grade ? `${grade} ශ්‍රේණිය` : "6–11 ශ්‍රේණි"}</span>
-            <strong className={styles.heroOffer}><span lang="en">December</span> පන්තිය නොමිලේ</strong>
+          <div className={styles.heroTimetable}>
+            <table>
+              <caption>පන්ති කාලසටහන</caption>
+              <thead><tr><th scope="col">ශ්‍රේණිය</th><th scope="col">දිනය</th><th scope="col">වේලාව</th></tr></thead>
+              <tbody>
+                {onlineClasses.map((item) => (
+                  <tr key={item.grade + "-" + (item.group ?? 0)} data-selected={item.grade === grade}>
+                    <th scope="row">{item.grade}{item.group && <small> · {item.group}</small>}</th>
+                    <td>{item.day}</td>
+                    <td>{timetableLabel(item).slice(item.day.length + 3)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className={styles.heroCopy}>
+            <p className={styles.heroSubject}>2027 · සිංහල මාධ්‍යය</p>
+            <h1>විද්‍යාව <span lang="en">Online Classes</span></h1>
+            <div className={styles.heroBadges}>
+              <span className={styles.heroGrade} aria-live="polite">{grade ? `${grade} ශ්‍රේණිය` : "6–11 ශ්‍රේණි"}</span>
+              <strong className={styles.heroOffer}><span lang="en">December</span> පන්තිය නොමිලේ</strong>
+            </div>
+          </div>
+          <div className={styles.heroTeacher}>
+            <strong>වරුණ රත්නායක</strong>
+            <span lang="en">Waruna Rathnayaka</span>
           </div>
         </div>
       </header>
@@ -155,7 +179,7 @@ export default function OnlineRegistration({ calendars, enabled }) {
                             const optional = "optional" in field && field.optional;
                             return (
                               <label key={field.key}>
-                                <span lang={phone ? "en" : undefined}>{field.label}</span>
+                                <span>{field.label} / <span lang="en">{field.englishLabel}</span></span>
                                 <input name={field.key} type={phone ? "tel" : "text"} required={!optional} maxLength={phone ? 24 : field.max}
                                   autoComplete={phone ? "off" : field.key === "address" ? "address-level2" : "off"}
                                   placeholder={phone ? "07XXXXXXXX" : undefined}

@@ -1,18 +1,75 @@
 .page { font-family: "Noto Sans Sinhala", Arial, sans-serif; background: #f3f5f2; }
 .hero {
-  padding: clamp(30px, 6vw, 68px) 0;
-  background: linear-gradient(120deg, #102b23, #185140);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   border-bottom: 4px solid #e3b951;
+  background: #102f29;
   color: white;
 }
-.heroContent { display: grid; gap: 12px; }
-.heroSubject { margin: 0; color: #edf6ef; font-weight: 700; font-size: clamp(.95rem, 2.4vw, 1.2rem); }
-.hero h1 { margin: 0; color: #ffe19a; font-size: clamp(2rem, 6.2vw, 4.35rem); line-height: 1.2; }
-.hero h1 span { display: block; margin-top: 6px; color: #fff; font-size: clamp(1.6rem, 5.2vw, 3.35rem); }
-.heroBadges { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 8px; }
-.heroGrade, .heroOffer { padding: 8px 14px; border-radius: 8px; font-weight: 700; font-size: clamp(.95rem, 2.4vw, 1.15rem); }
-.heroGrade { border: 1px solid #a6c1b2; background: #234737; color: #fff; }
+.heroArt { position: absolute; z-index: -1; inset: 0; }
+.heroArt img { object-fit: cover; object-position: right 28%; }
+.heroArt::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: linear-gradient(90deg, #081f1bcc, #081f1b72 50%, #081f1b00 79%);
+}
+.heroContent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .95fr) minmax(0, .74fr);
+  grid-template-areas: "schedule copy teacher";
+  align-items: center;
+  gap: clamp(12px, 2.7vw, 44px);
+  min-height: 460px;
+  padding-block: 36px;
+}
+.heroCopy { grid-area: copy; text-align: center; }
+.heroSubject { margin: 0 0 8px; color: #ffe19a; font-weight: 700; font-size: clamp(.88rem, 1.5vw, 1.13rem); }
+.hero h1 { margin: 0; color: #fff; font-size: clamp(2.6rem, 6.5vw, 6rem); line-height: 1.22; text-shadow: 0 3px 12px #071c18b3; }
+.hero h1 span { display: block; margin-top: 3px; color: #ffe19a; font-size: clamp(1.24rem, 3vw, 2.75rem); }
+.heroBadges { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.heroGrade, .heroOffer { padding: 7px 11px; border-radius: 7px; font-weight: 700; font-size: clamp(.82rem, 1.4vw, 1.04rem); line-height: 1.45; }
+.heroGrade { border: 1px solid #a6c1b2; background: #16372f; color: #fff; }
 .heroOffer { background: #ffe19a; color: #2b2009; }
+.heroTeacher {
+  grid-area: teacher;
+  align-self: end;
+  justify-self: center;
+  display: grid;
+  gap: 2px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #0e3028;
+  border: 1px solid #e3b951;
+  text-align: center;
+}
+.heroTeacher strong { font-size: clamp(.92rem, 1.7vw, 1.6rem); }
+.heroTeacher span { color: #ffe19a; font-size: clamp(.7rem, 1.25vw, 1.02rem); }
+.heroTimetable { grid-area: schedule; overflow: hidden; border-radius: 10px; background: #f4faf6; color: #112f28; }
+.heroTimetable table { width: 100%; border-collapse: collapse; font-size: clamp(.71rem, 1.25vw, .9rem); }
+.heroTimetable caption { padding: 8px; background: #143d33; color: white; font-weight: 700; font-size: clamp(.88rem, 1.5vw, 1.02rem); }
+.heroTimetable th, .heroTimetable td { padding: 5px 7px; text-align: start; border-bottom: 1px solid #cddbd3; }
+.heroTimetable thead { background: #e2eee6; }
+.heroTimetable th:first-child, .heroTimetable td:last-child { white-space: nowrap; }
+.heroTimetable tr[data-selected="true"] { background: #ffe19a; }
+.heroTimetable tr:last-child > * { border-bottom: 0; }
+@media (max-width: 759px) {
+  .heroArt { bottom: auto; height: 310px; }
+  .heroArt img { object-position: right 24%; }
+  .heroContent {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .7fr);
+    grid-template-rows: 282px auto;
+    grid-template-areas: "copy teacher" "schedule schedule";
+    gap: 12px;
+    min-height: 0;
+    padding-block: 13px 18px;
+  }
+  .heroCopy { text-align: start; }
+  .heroBadges { justify-content: flex-start; margin-top: 12px; }
+  .heroTeacher { justify-self: end; padding-inline: 7px; }
+  .heroTimetable th, .heroTimetable td { padding-inline: 9px; }
+}
 .body { padding-block: 24px 52px; }
 .panel { min-width: 0; padding: clamp(14px, 3vw, 26px); border: 1px solid #cdd3d9; border-radius: 15px; background: white; }
 .panel h2 { margin: 0 0 13px; font-size: clamp(1.15rem, 2.2vw, 1.5rem); }
