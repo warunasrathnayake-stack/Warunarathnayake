@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { getOnlineOffice } from "../../../../../lib/online-office";
@@ -5,11 +6,30 @@ import { crmEnabled } from "../../../../../lib/whatsapp-config";
 import { classTypes, leadStatuses } from "../../../../../lib/crm-contacts.mjs";
 import { campaignYear } from "../../../../../lib/online-classes.mjs";
 import { addClassLead, markRead, recordConsent, saveLead } from "../actions";
+import { approvedTemplates, cloudConfig } from "../../../../../lib/whatsapp-cloud.mjs";
+import { compose, flagTest, linkOnline, sendGroupInvite } from "../messaging-actions";
+import LiveUpdates from "../live-updates";
 import ClassesNav from "../../classes-nav";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "WhatsApp enquiry", robots: { index: false, follow: false } };
 const pageSize = 30;
+const sendNotices = {
+  accepted: "Meta accepted your message. Delivery will update here.",
+  failed: "Meta did not accept this message. Review the status before sending again.",
+  uncertain: "Meta did not confirm the outcome. Verify it before resending.",
+  disabled: "Messaging is disabled for this environment or recipient.",
+  invalid: "Check the content, file or registration code.",
+  linked: "Verified registration linked and CRM status updated.",
+  "link-rejected": "No eligible registration matched this code, grade and guardian number.",
+  "consent-or-window": "This recipient is ineligible, has opted out or needs an approved template.",
+  "sender-unverified": "Could not verify the configured sender.",
+  "upload-failed": "Meta rejected the attachment.",
+  "database-error": "Could not update the message queue.",
+  cancelled: "The message was cancelled because eligibility changed.",
+  empty: "The message was already processed or is currently sending.",
+  updated: "Test contact setting saved.",
+};
 const notices = { saved: "Lead saved.", invalid: "Check the details and try again.", error: "The change could not be saved." };
 
 export default async function LeadPage({ params, searchParams }) {
@@ -17,10 +37,10 @@ export default async function LeadPage({ params, searchParams }) {
   const client = await getOnlineOffice();
   if (!client) redirect("/admin");
   const { leadId } = await params;
-  const { result, page } = await searchParams;
+  const { result, page, message } = await searchParams;
   if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(leadId)) notFound();
   const { data: lead, error } = await client.from("waruna_crm_leads")
-    .select("id,grade,class_type,status,follow_up_on,remarks,contact:waruna_crm_contacts(id,phone,display_name,last_inbound_at,last_read_at)").eq("id", leadId).maybeSingle();
+    .select("id,grade,class_type,status,follow_up_on,remarks,online_registration_id,contact:waruna_crm_contacts(id,phone,display_name,last_inbound_at,last_read_at,is_test)").eq("id", leadId).maybeSingle();
   if (error) return <p role="alert">The enquiry could not be loaded.</p>;
   if (!lead) notFound();
 
@@ -29,22 +49,28 @@ export default async function LeadPage({ params, searchParams }) {
   const matching = lead.grade && ["online", "physical"].includes(lead.class_type)
     ? client.rpc("waruna_crm_registration_candidates", { p_lead: lead.id, p_year: campaignYear })
     : null;
-  const [{ data: messages, error: messageError }, matches, consent] = await Promise.all([
-    client.from("waruna_crm_messages").select("provider_id,kind,body,sent_at,referral_id,referral_type")
+  const config = cloudConfig();
+  const [{ data: messages, error: messageError }, matches, consent, outgoing, templates] = await Promise.all([
+    client.from("waruna_crm_messages").select("provider_id,kind,body,sent_at,referral_id,referral_type,media_id")
       .eq("contact_id", lead.contact.id).order("sent_at", { ascending: false })
       .order("provider_id", { ascending: false }).range(start, start + pageSize),
     matching,
     client.from("waruna_crm_consents").select("decision,recorded_at").eq("contact_id", lead.contact.id)
       .order("recorded_at", { ascending: false }).order("id", { ascending: false }).limit(1).maybeSingle(),
+    client.from("waruna_crm_outbox").select("id,kind,payload,status,created_at,result_code").eq("contact_id",lead.contact.id)
+      .order("created_at",{ ascending:false }).order("id",{ ascending:false }).range(start,start+pageSize),
+    config?.sending ? approvedTemplates(config) : null,
   ]);
 
   const timestamp = new Intl.DateTimeFormat("en-LK", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Colombo" });
   return <section className="container admin-wrap">
     <ClassesNav active="whatsapp" />
     <Link href="/admin/whatsapp-crm">All enquiries</Link>
+    <LiveUpdates contact={lead.contact.id} />
     <h2>{lead.contact.display_name || lead.contact.phone}</h2>
     {lead.contact.display_name && <p>{lead.contact.phone}</p>}
     {typeof result === "string" && Object.hasOwn(notices, result) && <p role="status">{notices[result]}</p>}
+    {typeof message === "string" && Object.hasOwn(sendNotices,message) && <p role="status">{sendNotices[message]}</p>}
     <section className="card">
       <h3>Lead details</h3>
       <form action={saveLead} className="lead-form">
@@ -71,6 +97,22 @@ export default async function LeadPage({ params, searchParams }) {
       {matches.error ? <p role="alert">Registrations could not be checked.</p> : (
         <p>{matches.data} matching registration{Number(matches.data) === 1 ? "" : "s"} for this grade, class type and guardian number. Confirm the student before changing lead status.</p>
       )}
+    </section>}
+    {lead.class_type === "online" && lead.grade && <section className="card">
+      <h3>Verify an online registration</h3>
+      {lead.online_registration_id ? <>
+        <p>Registration linked to this lead.</p>
+        {config?.sending && config.production && <form action={sendGroupInvite} className="lead-form">
+          <input type="hidden" name="lead" value={lead.id} />
+          <input type="hidden" name="request" value={randomUUID()} />
+          <button className="button">Send Grade {lead.grade} group invitation</button>
+        </form>}
+      </> : <form action={linkOnline} className="lead-form">
+        <input type="hidden" name="lead" value={lead.id} />
+        <label>Registration code <input name="code" required maxLength={24} placeholder="SOCR101" /></label>
+        <label><input name="verified" type="checkbox" required /> I verified the student and registration code in the office records.</label>
+        <button className="button">Link verified registration</button>
+      </form>}
     </section>}
     <section className="card">
       <h3>Add another class for this contact</h3>
@@ -107,6 +149,39 @@ export default async function LeadPage({ params, searchParams }) {
       </form>
     </section>
     <section className="card">
+      <h3>Test contact</h3>
+      <form action={flagTest} className="lead-form">
+        <input type="hidden" name="lead" value={lead.id} />
+        <label><input type="checkbox" name="test" defaultChecked={lead.contact.is_test} /> Exclude this number from campaigns as a test contact</label>
+        <button className="button">Save test setting</button>
+      </form>
+    </section>
+    <section className="card">
+      <h3>Send a WhatsApp message</h3>
+      {config?.sending ? <form action={compose} className="lead-form">
+        <input type="hidden" name="lead" value={lead.id} />
+        <input type="hidden" name="request" value={randomUUID()} />
+        <label>Message or attachment caption <textarea name="body" rows={4} maxLength={4096} /></label>
+        <label>Image or PDF up to 768 KB <input type="file" name="media" accept="image/jpeg,image/png,application/pdf" /></label>
+        {!!templates?.length && <label>Approved template <select name="template" defaultValue="">
+          <option value="">No template</option>
+          {templates.map((template) => <option key={template.id} value={template.id}>{template.name} · {template.language}</option>)}
+        </select></label>}
+        <p>Use a template on its own. Text and media replies require an open 24-hour conversation. Template sends require recorded opt-in.</p>
+        <button className="button">Send message</button>
+      </form> : <p>Messaging is disabled in this environment.</p>}
+    </section>
+    <section className="card">
+      <h3>Outgoing message history</h3>
+      {outgoing.error ? <p role="alert">Outgoing history unavailable.</p> : <>
+        {!outgoing.data.length && <p>No outgoing messages on this page.</p>}
+        {outgoing.data.slice(0,pageSize).map((job) => <article className="card" key={job.id}>
+          <small>{timestamp.format(new Date(job.created_at))} · {job.status}{job.result_code ? " · Meta " + job.result_code : ""}</small>
+          <p style={{ whiteSpace: "pre-wrap", overflowWrap:"anywhere" }}>{job.payload.body || job.payload.caption || job.payload.name || job.kind}</p>
+        </article>)}
+      </>}
+    </section>
+    <section className="card">
       <h3>Incoming message history</h3>
       {!messageError && lead.contact.last_inbound_at && (!lead.contact.last_read_at || new Date(lead.contact.last_read_at) < new Date(lead.contact.last_inbound_at)) &&
         <form action={markRead}>
@@ -119,11 +194,12 @@ export default async function LeadPage({ params, searchParams }) {
         {messages.slice(0, pageSize).map((message) => <article key={message.provider_id} className="card">
           <small>{timestamp.format(new Date(message.sent_at))}</small>
           <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.body || "[" + message.kind + "]"}</p>
+          {message.media_id && <a href={"/api/whatsapp/media?id=" + encodeURIComponent(message.provider_id)}>Download attachment</a>}
           {message.referral_id && <small>Meta referral · {message.referral_type || "unknown"} · {message.referral_id}</small>}
         </article>)}
         <div className="admin-pages">
           {current > 1 && <Link href={"?page=" + (current - 1)}>Newer messages</Link>}
-          {messages.length > pageSize && <Link href={"?page=" + (current + 1)}>Older messages</Link>}
+          {(messages.length > pageSize || outgoing.data?.length > pageSize) && <Link href={"?page=" + (current + 1)}>Older messages</Link>}
         </div>
       </>}
     </section>

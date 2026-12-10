@@ -18,9 +18,10 @@ export default async function CrmReports({ searchParams }) {
   const { from, to } = registrationFilters(await searchParams);
   const start = from ? from + "T00:00:00+05:30" : null;
   const end = to ? new Date(Date.parse(to + "T00:00:00+05:30") + 86400000).toISOString() : null;
-  const { data, error } = await client.rpc("waruna_crm_report", {
-    p_from: start, p_until: end, p_today: dateDisplay.format(new Date()),
-  });
+  const [{ data, error }, delivery] = await Promise.all([
+    client.rpc("waruna_crm_report", { p_from:start,p_until:end,p_today:dateDisplay.format(new Date()) }),
+    client.rpc("waruna_crm_delivery_report", { p_from:start,p_until:end }),
+  ]);
   return <section className="container admin-wrap">
     <ClassesNav active="whatsapp" />
     <Link href="/admin/whatsapp-crm">Back to WhatsApp CRM</Link>
@@ -51,6 +52,13 @@ export default async function CrmReports({ searchParams }) {
           ))}</tbody>
         </table></div>
       </>}
+    </section>
+    <section className="card">
+      <h3>Outgoing delivery</h3>
+      {delivery.error ? <p role="alert">Delivery counts unavailable.</p> : <dl>
+        {["queued","sending","accepted","sent","delivered","read","failed","uncertain","cancelled"].map((status) =>
+          <div key={status}><dt>{status}</dt><dd>{delivery.data[status] ?? 0}</dd></div>)}
+      </dl>}
     </section>
   </section>;
 }

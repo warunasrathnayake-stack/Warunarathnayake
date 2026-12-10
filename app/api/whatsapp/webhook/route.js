@@ -1,5 +1,5 @@
 import { crmEnabled, whatsappConfig } from "../../../../lib/whatsapp-config";
-import { inboundMessages, sameSecret, validWebhookSignature } from "../../../../lib/whatsapp-crm.mjs";
+import { deliveryEvents, inboundMessages, sameSecret, validWebhookSignature } from "../../../../lib/whatsapp-crm.mjs";
 import { getSupabase } from "../../../../lib/supabase-server";
 
 export const runtime = "nodejs";
@@ -50,10 +50,13 @@ export async function POST(request) {
   }
 
   const messages = inboundMessages(payload, config);
-  if (!messages.length) return new Response(null, { status: 200 });
+  const { statuses, media } = deliveryEvents(payload, config);
+  if (!messages.length && !statuses.length && !media.length) return new Response(null, { status: 200 });
   const supabase = getSupabase();
   if (!supabase) return new Response(null, { status: 503 });
-  const { error } = await supabase.rpc("capture_waruna_whatsapp_messages", { p_messages: messages });
+  let error;
+  if (messages.length) ({ error } = await supabase.rpc("capture_waruna_whatsapp_messages", { p_messages: messages }));
+  if (!error && (statuses.length || media.length)) ({ error } = await supabase.rpc("waruna_crm_delivery", { p_events: statuses, p_media: media }));
   if (error) {
     console.error("WhatsApp webhook database write failed", { code: error.code });
     return new Response(null, { status: 503 });

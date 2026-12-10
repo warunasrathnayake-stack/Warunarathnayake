@@ -4,6 +4,7 @@ import { getOnlineOffice } from "../../../../lib/online-office";
 import { crmEnabled, whatsappConfig } from "../../../../lib/whatsapp-config";
 import { classTypes, leadStatuses } from "../../../../lib/crm-contacts.mjs";
 import { testConnection } from "./actions";
+import LiveUpdates from "./live-updates";
 import ClassesNav from "../classes-nav";
 
 const path = "/admin/whatsapp-crm";
@@ -51,6 +52,7 @@ export default async function WhatsAppCrm({ searchParams }) {
   return <section className="container admin-wrap">
     <ClassesNav active="whatsapp" />
     <h2>WhatsApp CRM</h2>
+    <LiveUpdates />
     <section className="card">
       <h3>Connect WhatsApp Business</h3>
       <p>+94 75 092 0250</p>
@@ -63,7 +65,7 @@ export default async function WhatsAppCrm({ searchParams }) {
     </section>
     <section className="card">
       <h3>Leads and conversations</h3>
-      <div className="admin-pages"><Link href={path + "/import"}>Import contacts</Link><Link href={path + "/reports"}>Reports</Link></div>
+      <div className="admin-pages"><Link href={path + "/import"}>Import contacts</Link><Link href={path + "/reports"}>Reports</Link><Link href={path + "/campaigns"}>Campaigns</Link><Link href={path + "/settings"}>Settings</Link><a href="/api/whatsapp/export">Export CSV</a></div>
       {contacts.error ? <p role="alert">Contact count could not be loaded.</p> : <p>{contacts.count} unique contacts</p>}
       <form action={path} className="lead-form">
         <div className="form-row">
