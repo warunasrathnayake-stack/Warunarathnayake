@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { adminEmail } from "../../../lib/registration";
-import { getOfficeClient } from "../../../lib/supabase-auth";
-import { signIn, signOut } from "./actions";
+import { getOnlineOffice } from "../../../lib/online-office";
+import { grades } from "../../../lib/online-classes.mjs";
+import { applyRegistrationDates, registrationFilters, registrationQueryParams, registrationSearchTerm } from "../../../lib/office-filters.mjs";
+import { signIn } from "./actions";
+import ClassesNav from "./classes-nav";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Office registrations", robots: { index: false, follow: false } };
@@ -17,11 +19,10 @@ const displayedTime = new Intl.DateTimeFormat("en-LK", {
 });
 
 export default async function AdminPage({ searchParams }) {
-  const { status, page: requestedPage } = await searchParams;
-  const supabase = await getOfficeClient();
-  const authResponse = supabase ? await supabase.auth.getUser() : null;
-  const user = authResponse?.data?.user;
-  if (user?.email?.toLowerCase() !== (process.env.OFFICE_LOGIN_EMAIL ?? adminEmail) || !user.email_confirmed_at) {
+  const params = await searchParams;
+  const { status } = params;
+  const supabase = await getOnlineOffice();
+  if (!supabase) {
     return (
       <section className="container admin-wrap">
         <div className="card admin-login">
@@ -38,21 +39,42 @@ export default async function AdminPage({ searchParams }) {
     );
   }
 
-  const requested = Number(requestedPage);
-  const page = Number.isSafeInteger(requested) && requested > 0 ? Math.min(requested, 10000) : 1;
+  const filters = registrationFilters(params);
+  const page = filters.page;
   const perPage = 25;
   const from = (page - 1) * perPage;
-  const { data, count, error } = await supabase.from("waruna_registrations")
-    .select("id,grade,student_name,address,city,student_phone,parent_phone,source,consented_at", { count: "exact" })
+  let query = supabase.from("waruna_registrations")
+    .select("id,grade,student_name,address,city,student_phone,parent_phone,source,consented_at", { count: "exact" });
+  if (filters.grade) query = query.eq("grade", filters.grade);
+  if (filters.q) {
+    const term = registrationSearchTerm(filters.q);
+    query = query.or(["student_name", "city", "student_phone", "parent_phone"]
+      .map((column) => column + ".ilike.%" + term + "%").join(","));
+  }
+  query = applyRegistrationDates(query, "consented_at", filters);
+  const { data, count, error } = await query
     .order("consented_at", { ascending: false }).order("id", { ascending: false })
     .range(from, from + perPage - 1);
+  const pageUrl = (target) => "/admin?" + registrationQueryParams({ ...filters, page: target });
 
   return (
     <section className="container admin-wrap">
-      <div className="admin-bar"><div><h1>Class registrations</h1>{!error && <p>{count ?? 0} total</p>}</div><form action={signOut}><button className="button">Sign out</button></form></div>
-      <nav className="admin-pages" aria-label="Office modules"><Link href="/admin/online-registrations">Online Class Registrations</Link></nav>
+      <ClassesNav active="physical" />
+      <h2>Physical Classes</h2>
+      <form className="lead-form admin-class-filters" action="/admin">
+        <div className="form-row">
+          <label>Student name, city or phone <input name="q" defaultValue={filters.q} maxLength={80} /></label>
+          <label>Grade <select name="grade" defaultValue={filters.grade ?? ""}>
+            <option value="">All grades</option>{grades.map((grade) => <option key={grade}>{grade}</option>)}
+          </select></label>
+          <label>Received from <input name="from" type="date" defaultValue={filters.from} /></label>
+          <label>Received to <input name="to" type="date" defaultValue={filters.to} /></label>
+        </div>
+        <div className="admin-pages"><button className="button">Apply filters</button><Link href="/admin">Clear</Link></div>
+      </form>
+      {!error && <p>{count ?? 0} matching physical registrations</p>}
       {error ? <p role="alert">Registrations could not be loaded.</p> : !data.length ? (
-        <p>{page === 1 ? "No registrations yet." : "No registrations on this page."}</p>
+        <p>No physical registrations match this page.</p>
       ) : (
         <div className="admin-columns"><table>
           <thead><tr>{["Received (SL time)", "Grade", "Student", "Address & area", "WhatsApp", "Parent phone", "Source", "Reference"].map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
@@ -66,8 +88,8 @@ export default async function AdminPage({ searchParams }) {
         </table></div>
       )}
       <nav className="admin-pages" aria-label="Registration pages">
-        {page > 1 && <Link href={"/admin?page=" + (page - 1)}>Previous</Link>}
-        {!error && count > page * perPage && <Link href={"/admin?page=" + (page + 1)}>Next</Link>}
+        {page > 1 && <Link href={pageUrl(page - 1)}>Previous</Link>}
+        {!error && count > page * perPage && <Link href={pageUrl(page + 1)}>Next</Link>}
       </nav>
     </section>
   );
